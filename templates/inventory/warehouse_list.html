@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}المستودعات{% endblock %}
+{% block page_title %}المستودعات{% endblock %}
+{% block breadcrumb %}المخزون / المستودعات{% endblock %}
+{% block content %}
+<div class="grid grid-2">
+  <div class="panel">
+    <div class="panel-head"><h2>المستودعات</h2><a class="btn btn-sm btn-outline" href="{% url 'inventory:product_list' %}">المنتجات</a></div>
+    <div class="panel-body tight table-wrap">
+      <table class="table">
+        <thead><tr><th>المستودع</th><th>الرمز</th><th>الموقع</th><th>الأصناف</th><th>الحالة</th><th></th></tr></thead>
+        <tbody>
+        {% for w in warehouses %}
+          <tr>
+            <td><strong>{{ w.name }}</strong></td>
+            <td class="ltr small">{{ w.code }}</td>
+            <td class="small">{{ w.location|default:"—" }}</td>
+            <td>{{ w.stock_levels.count }}</td>
+            <td>{% if w.is_active %}<span class="badge badge-success">نشط</span>{% else %}<span class="badge badge-muted">موقوف</span>{% endif %}</td>
+            <td>{% if user|can:"inventory.edit" %}<a class="btn btn-sm btn-light" href="{% url 'inventory:warehouse_edit' w.pk %}">تعديل</a>{% endif %}</td>
+          </tr>
+        {% empty %}<tr><td colspan="6" class="empty">لا توجد مستودعات.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>إضافة مستودع</h2></div>
+    <form method="post" class="panel-body">
+      {% csrf_token %}
+      {% include "partials/form_fields.html" %}
+      <button class="btn btn-primary">إضافة</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

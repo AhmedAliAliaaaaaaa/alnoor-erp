@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}{{ order.number }}{% endblock %}
+{% block page_title %}أمر بيع {{ order.number }}{% endblock %}
+{% block breadcrumb %}المبيعات / أوامر البيع / {{ order.number }}{% endblock %}
+{% block content %}
+{% if credit_warning %}<div class="alert alert-warning">{{ credit_warning }}</div>{% endif %}
+<div class="detail-head">
+  <div>
+    <div class="detail-title">{{ order.number }} <span class="badge badge-{{ order.status|status_badge }}">{{ order.status|status_label }}</span></div>
+    <div class="detail-meta">{{ order.customer.name }} · {{ order.date }} · أنشأه {{ order.created_by.display_name|default:"—" }}</div>
+  </div>
+  <div class="btn-row">
+    {% if order.status == "draft" %}
+      {% if user|can:"sales.edit" %}
+        <form method="post" action="{% url 'sales:order_confirm' order.pk %}">{% csrf_token %}<button class="btn btn-success">تأكيد الأمر</button></form>
+        <form method="post" action="{% url 'sales:order_confirm' order.pk %}">{% csrf_token %}<input type="hidden" name="allow_shortage" value="1"><button class="btn btn-warning" data-confirm="تأكيد الأمر مع تسجيل النقص كطلب مؤجل؟">تأكيد مع طلب مؤجل</button></form>
+      {% endif %}
+    {% endif %}
+    {% if order.status == "confirmed" or order.status == "partially_delivered" %}
+      {% if user|can:"sales.edit" or user|can:"inventory.edit" %}
+        <a class="btn btn-primary" href="{% url 'sales:order_deliver' order.pk %}">إنشاء تسليم</a>
+      {% endif %}
+    {% endif %}
+    {% if can_invoice and user|can:"sales.create" %}
+      <form method="post" action="{% url 'sales:order_invoice' order.pk %}">{% csrf_token %}<button class="btn btn-success">إصدار فاتورة من المسلّم</button></form>
+    {% endif %}
+    {% if order.status == "draft" or order.status == "confirmed" %}
+      {% if user|can:"sales.approve" %}
+        <form method="post" action="{% url 'sales:order_cancel' order.pk %}">{% csrf_token %}<button class="btn btn-danger" data-confirm="إلغاء أمر البيع؟">إلغاء الأمر</button></form>
+      {% endif %}
+    {% endif %}
+    <a class="btn btn-outline" href="{% url 'sales:order_list' %}">رجوع</a>
+  </div>
+</div>
+
+<div class="grid grid-4" style="margin-bottom:16px">
+  <div class="stat"><div class="label">إجمالي الأمر</div><div class="value">{{ order.total|money }}</div><div class="hint">قبل/بعد الضريبة: {{ order.subtotal|money }} + {{ order.tax|money }}</div></div>
+  <div class="stat green"><div class="label">المسلّم</div><div class="value">{{ order.delivered_total|qty }}</div></div>
+  <div class="stat amber"><div class="label">المفوتر</div><div class="value">{{ order.invoiced_total|qty }}</div></div>
+  <div class="stat cyan"><div class="label">حد ائتمان العميل</div><div class="value">{{ order.customer.credit_limit|money }}</div><div class="hint">المستحق الحالي: {{ order.customer.open_balance|money }}</div></div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><h2>بنود الأمر</h2>{% if order.status == "draft" %}<span class="small muted">المتاح للبيع محسوب بعد حجز الأوامر المؤكدة</span>{% endif %}</div>
+  <div class="panel-body tight table-wrap">
+    <table class="table">
+      <thead><tr><th>المنتج</th><th class="num">الكمية</th><th class="num">المسلّم</th><th class="num">المفوتر</th><th class="num">متبقي التسليم</th>{% if order.status == "draft" %}<th class="num">المتاح</th>{% endif %}<th class="num">السعر</th><th class="num">الضريبة</th><th class="num">الصافي</th></tr></thead>
+      <tbody>
+      {% for row in rows %}
+        <tr>
+          <td><strong>{{ row.line.product.name }}</strong><div class="sub ltr">{{ row.line.product.sku }}</div></td>
+          <td class="num">{{ row.line.quantity|qty }}</td>
+          <td class="num">{{ row.line.delivered_qty|qty }}</td>
+          <td class="num">{{ row.line.invoiced_qty|qty }}</td>
+          <td class="num">{{ row.line.remaining_delivery|qty }}</td>
+          {% if order.status == "draft" %}
+            <td class="num">{% if row.available is None %}—{% elif row.available < row.line.quantity %}<span class="badge badge-danger">{{ row.available|qty }}</span>{% else %}{{ row.available|qty }}{% endif %}</td>
+          {% endif %}
+          <td class="num">{{ row.line.unit_price|money }}</td>
+          <td class="num">{{ row.line.tax_rate|pct }}</td>
+          <td class="num">{{ row.line.line_total|money }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+      <tfoot><tr><td colspan="{% if order.status == 'draft' %}8{% else %}7{% endif %}">الإجمالي</td><td class="num">{{ order.total|money }}</td></tr></tfoot>
+    </table>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="panel">
+    <div class="panel-head"><h2>مذكرات التسليم</h2></div>
+    <div class="panel-body tight table-wrap">
+      <table class="table">
+        <thead><tr><th>الرقم</th><th>التاريخ</th><th>المستودع</th><th class="num">الكمية</th><th>أنشأه</th></tr></thead>
+        <tbody>
+        {% for d in order.deliveries.all %}
+          <tr><td class="ltr">{{ d.number }}</td><td class="small">{{ d.date }}</td><td>{{ d.warehouse.name }}</td><td class="num">{{ d.total_quantity|qty }}</td><td class="small">{{ d.created_by.display_name|default:"—" }}</td></tr>
+        {% empty %}<tr><td colspan="5" class="empty">لا توجد تسليمات.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>الفواتير</h2></div>
+    <div class="panel-body tight table-wrap">
+      <table class="table">
+        <thead><tr><th>الفاتورة</th><th>التاريخ</th><th>الاستحقاق</th><th class="num">الإجمالي</th><th>الحالة</th></tr></thead>
+        <tbody>
+        {% for inv in order.invoices.all %}
+          <tr><td><a class="ltr" href="{% url 'sales:invoice_detail' inv.pk %}">{{ inv.number }}</a></td><td class="small">{{ inv.date }}</td><td class="small">{{ inv.due_date }}</td><td class="num">{{ inv.total|money }}</td><td><span class="badge badge-{{ inv.status|status_badge }}">{{ inv.status|status_label }}</span></td></tr>
+        {% empty %}<tr><td colspan="5" class="empty">لا توجد فواتير.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}{{ customer.name }}{% endblock %}
+{% block page_title %}كشف حساب عميل{% endblock %}
+{% block breadcrumb %}المبيعات / العملاء / {{ customer.name }}{% endblock %}
+{% block content %}
+<div class="detail-head">
+  <div>
+    <div class="detail-title">{{ customer.name }}</div>
+    <div class="detail-meta">{{ customer.contact_person|default:"" }} · {{ customer.phone|default:"" }} · {{ customer.email|default:"" }}</div>
+  </div>
+  <div class="btn-row">
+    {% if user|can:"sales.edit" %}<a class="btn btn-light" href="{% url 'sales:customer_edit' customer.pk %}">تعديل</a>{% endif %}
+    <a class="btn btn-outline" href="{% url 'sales:customer_list' %}">رجوع</a>
+  </div>
+</div>
+<div class="grid grid-4" style="margin-bottom:16px">
+  <div class="stat"><div class="label">الرصيد المستحق</div><div class="value">{{ balance|money }}</div><div class="hint">{{ company.currency }}</div></div>
+  <div class="stat green"><div class="label">حد الائتمان</div><div class="value">{{ customer.credit_limit|money }}</div></div>
+  <div class="stat amber"><div class="label">شروط الدفع</div><div class="value">{{ customer.payment_terms_days }} يوم</div></div>
+  <div class="stat cyan"><div class="label">عدد الفواتير</div><div class="value">{{ invoices|length }}</div></div>
+</div>
+<div class="grid grid-2">
+  <div class="panel">
+    <div class="panel-head"><h2>كشف الحساب</h2><span class="small muted">فواتير ودفعات</span></div>
+    <div class="panel-body tight table-wrap">
+      <table class="table">
+        <thead><tr><th>التاريخ</th><th>النوع</th><th>المستند</th><th class="num">مدين</th><th class="num">دائن</th><th class="num">الرصيد</th></tr></thead>
+        <tbody>
+        {% for e in entries %}
+          <tr>
+            <td class="small">{{ e.date }}</td>
+            <td><span class="badge {% if e.type == 'فاتورة' %}badge-primary{% else %}badge-success{% endif %}">{{ e.type }}</span></td>
+            <td class="ltr small">{{ e.number }}</td>
+            <td class="num">{{ e.debit|money }}</td>
+            <td class="num">{{ e.credit|money }}</td>
+            <td class="num">{{ e.balance|money }}</td>
+          </tr>
+        {% empty %}<tr><td colspan="6" class="empty">لا توجد حركات.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>آخر الفواتير</h2></div>
+    <div class="panel-body tight table-wrap">
+      <table class="table">
+        <thead><tr><th>الفاتورة</th><th>التاريخ</th><th>الاستحقاق</th><th class="num">الإجمالي</th><th class="num">المتبقي</th><th>الحالة</th></tr></thead>
+        <tbody>
+        {% for inv in invoices %}
+          <tr>
+            <td><a href="{% url 'sales:invoice_detail' inv.pk %}" class="ltr">{{ inv.number }}</a></td>
+            <td class="small">{{ inv.date }}</td>
+            <td class="small">{{ inv.due_date }}</td>
+            <td class="num">{{ inv.total|money }}</td>
+            <td class="num">{{ inv.amount_due|money }}</td>
+            <td><span class="badge badge-{{ inv.status|status_badge }}">{{ inv.status|status_label }}</span></td>
+          </tr>
+        {% empty %}<tr><td colspan="6" class="empty">لا توجد فواتير.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

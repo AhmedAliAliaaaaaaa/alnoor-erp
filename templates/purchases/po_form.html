@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}أمر شراء جديد{% endblock %}
+{% block page_title %}أمر شراء جديد{% endblock %}
+{% block breadcrumb %}المشتريات / أوامر الشراء / جديد{% endblock %}
+{% block content %}
+<form method="post" id="poForm">
+  {% csrf_token %}
+  <div class="panel">
+    <div class="panel-head"><h2>بيانات الأمر</h2><span class="small muted">الأمر فوق حد الاعتماد يتطلب اعتماد المدير</span></div>
+    <div class="panel-body"><div class="form-grid">{% include "partials/form_fields.html" %}</div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>البنود</h2><button type="button" class="btn btn-light btn-sm" onclick="addLine()">+ إضافة بند</button></div>
+    <div class="panel-body tight table-wrap">
+      <table class="table" id="linesTable">
+        <thead><tr><th style="min-width:220px">المنتج</th><th>الوصف</th><th style="width:90px">الكمية</th><th style="width:120px">سعر الوحدة</th><th style="width:110px">الخصم</th><th style="width:90px">الضريبة %</th><th style="width:120px">الصافي</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="panel-foot"><div class="totals">
+      <div class="row"><span>قبل الضريبة</span><strong id="subTotal">0.00</strong></div>
+      <div class="row"><span>الضريبة</span><strong id="taxTotal">0.00</strong></div>
+      <div class="row grand"><span>الإجمالي</span><strong id="grandTotal">0.00</strong></div>
+    </div></div>
+  </div>
+  <div class="form-actions" style="border:none"><button class="btn btn-primary btn-lg">حفظ كمسودة</button><a class="btn btn-light" href="{% url 'purchases:po_list' %}">إلغاء</a></div>
+</form>
+<template id="lineTemplate">
+  <tr>
+    <td><select name="product_id" class="line-product" onchange="pickPrice(this)"><option value="">— اختر منتجاً —</option>{% for product in products %}<option value="{{ product.pk }}" data-price="{{ product.cost_price }}">{{ product.name }} ({{ product.sku }}) — تكلفة {{ product.cost_price }}</option>{% endfor %}</select></td>
+    <td><input type="text" name="description" placeholder="وصف اختياري"></td>
+    <td><input type="number" name="quantity" value="1" min="0.01" step="0.01" class="line-qty"></td>
+    <td><input type="number" name="unit_price" value="0" min="0" step="0.01" class="line-price"></td>
+    <td><input type="number" name="discount" value="0" min="0" step="0.01" class="line-discount"></td>
+    <td><input type="number" name="tax_rate" value="{{ default_tax }}" min="0" step="0.01" class="line-tax"></td>
+    <td class="num line-total">0.00</td>
+    <td><button type="button" class="btn btn-sm btn-outline" onclick="removeLine(this)">×</button></td>
+  </tr>
+</template>
+{% endblock %}
+{% block scripts %}
+<script>
+  const tbody = document.querySelector('#linesTable tbody');
+  const template = document.getElementById('lineTemplate');
+  function addLine(){ tbody.appendChild(template.content.cloneNode(true)); recalc(); }
+  function removeLine(btn){ const rows=tbody.querySelectorAll('tr'); if(rows.length<=1){btn.closest('tr').querySelectorAll('input').forEach(i=>i.value=i.type==='number'?(i.name==='quantity'?'1':'0'):'');}else{btn.closest('tr').remove();} recalc(); }
+  function pickPrice(select){ const row=select.closest('tr'); const opt=select.options[select.selectedIndex]; if(opt&&opt.dataset.price!==undefined){row.querySelector('.line-price').value=opt.dataset.price;} recalc(); }
+  function toNum(v){const n=parseFloat(v);return isNaN(n)?0:n;}
+  function recalc(){ let sub=0,tax=0; tbody.querySelectorAll('tr').forEach(row=>{const q=toNum(row.querySelector('.line-qty').value),p=toNum(row.querySelector('.line-price').value),d=toNum(row.querySelector('.line-discount').value),r=toNum(row.querySelector('.line-tax').value);const net=Math.max(q*p-d,0);row.querySelector('.line-total').textContent=net.toFixed(2);sub+=net;tax+=net*r/100;});document.getElementById('subTotal').textContent=sub.toFixed(2);document.getElementById('taxTotal').textContent=tax.toFixed(2);document.getElementById('grandTotal').textContent=(sub+tax).toFixed(2); }
+  tbody.addEventListener('input',recaclSafe); function recaclSafe(){recalc();}
+  addLine();
+</script>
+{% endblock %}

@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}لوحة المتابعة{% endblock %}
+{% block page_title %}لوحة المتابعة{% endblock %}
+{% block breadcrumb %}نظرة عامة على أداء المؤسسة — {{ today }}{% endblock %}
+{% block content %}
+<div class="grid grid-4" style="margin-bottom:18px">
+  {% if is_sales %}
+  <div class="stat"><div class="label">مبيعات الشهر</div><div class="value">{{ sales_month|money }}</div><div class="hint">اليوم: {{ sales_today|money }} {{ company.currency }}</div></div>
+  <div class="stat amber"><div class="label">ذمم العملاء المستحقة</div><div class="value">{{ ar_total|money }}</div><div class="hint">{{ overdue_invoices }} فاتورة متأخرة</div></div>
+  {% endif %}
+  {% if is_accounting %}
+  <div class="stat green"><div class="label">النقدية والبنك</div><div class="value">{{ cash_balance|money }}</div><div class="hint">أرصدة مرحّلة</div></div>
+  <div class="stat cyan"><div class="label">صافي ربح السنة</div><div class="value">{{ net_profit_ytd|money }}</div><div class="hint">إيرادات {{ revenue_ytd|money }}</div></div>
+  {% endif %}
+  {% if is_inventory %}
+  <div class="stat"><div class="label">قيمة المخزون</div><div class="value">{{ stock_value|money }}</div><div class="hint">{{ low_stock_count }} منتج تحت الحد الأدنى</div></div>
+  {% endif %}
+  {% if is_purchases %}
+  <div class="stat red"><div class="label">ذمم الموردين</div><div class="value">{{ ap_total|money }}</div><div class="hint">{{ pending_pos }} أمر شراء بانتظار الاعتماد</div></div>
+  {% endif %}
+</div>
+
+<div class="grid grid-2">
+  {% if is_sales %}
+  <div class="panel">
+    <div class="panel-head"><h2>آخر فواتير البيع</h2><a class="small" href="{% url 'sales:invoice_list' %}">عرض الكل</a></div>
+    <div class="panel-body tight table-wrap">
+      <table class="table">
+        <thead><tr><th>الفاتورة</th><th>العميل</th><th>التاريخ</th><th class="num">الإجمالي</th><th>الحالة</th></tr></thead>
+        <tbody>
+        {% for inv in recent_invoices %}
+          <tr><td><a class="ltr" href="{% url 'sales:invoice_detail' inv.pk %}">{{ inv.number }}</a></td><td>{{ inv.customer.name }}</td><td class="small">{{ inv.date }}</td><td class="num">{{ inv.total|money }}</td><td><span class="badge badge-{{ inv.status|status_badge }}">{{ inv.status|status_label }}</span></td></tr>
+        {% empty %}<tr><td colspan="5" class="empty">لا توجد فواتير.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>أفضل العملاء هذا الشهر</h2></div>
+    <div class="panel-body tight table-wrap">
+      <table class="table">
+        <thead><tr><th>العميل</th><th class="num">إجمالي المبيعات</th></tr></thead>
+        <tbody>
+        {% for row in top_customers %}
+          <tr><td>{{ row.customer__name }}</td><td class="num">{{ row.total|money }}</td></tr>
+        {% empty %}<tr><td colspan="2" class="empty">لا توجد مبيعات هذا الشهر.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if is_inventory %}
+  <div class="panel">
+    <div class="panel-head"><h2>تنبيهات المخزون</h2><a class="small" href="{% url 'inventory:low_stock' %}">المخزون المنخفض</a></div>
+    <div class="panel-body tight table-wrap">
+      <table class="table">
+        <thead><tr><th>المنتج</th><th class="num">المخزون</th><th class="num">الحد الأدنى</th></tr></thead>
+        <tbody>
+        {% for p in low_stock_rows %}
+          <tr><td>{{ p.name }}<div class="sub ltr">{{ p.sku }}</div></td><td class="num"><span class="badge badge-danger">{{ p.stock|default:0|qty }}</span></td><td class="num">{{ p.reorder_level|qty }}</td></tr>
+        {% empty %}<tr><td colspan="3" class="empty">كل المنتجات فوق الحد الأدنى.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if is_purchases %}
+  <div class="panel">
+    <div class="panel-head"><h2>آخر فواتير الموردين</h2><a class="small" href="{% url 'purchases:bill_list' %}">عرض الكل</a></div>
+    <div class="panel-body tight table-wrap">
+      <table class="table">
+        <thead><tr><th>الفاتورة</th><th>المورد</th><th class="num">المتبقي</th><th>الحالة</th></tr></thead>
+        <tbody>
+        {% for b in recent_bills %}
+          <tr><td><a class="ltr" href="{% url 'purchases:bill_detail' b.pk %}">{{ b.number }}</a></td><td>{{ b.supplier.name }}</td><td class="num">{{ b.amount_due|money }}</td><td><span class="badge badge-{{ b.status|status_badge }}">{{ b.status|status_label }}</span></td></tr>
+        {% empty %}<tr><td colspan="4" class="empty">لا توجد فواتير موردين.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if is_accounting %}
+  <div class="panel">
+    <div class="panel-head"><h2>آخر القيود المرحّلة</h2><a class="small" href="{% url 'accounting:entry_list' %}">دفتر اليومية</a></div>
+    <div class="panel-body tight table-wrap">
+      <table class="table">
+        <thead><tr><th>القيد</th><th>البيان</th><th class="num">المبلغ</th></tr></thead>
+        <tbody>
+        {% for entry in recent_entries %}
+          <tr><td><a class="ltr" href="{% url 'accounting:entry_detail' entry.pk %}">{{ entry.number }}</a></td><td class="small">{{ entry.description|truncatechars:45 }}</td><td class="num">{{ entry.total_debit|money }}</td></tr>
+        {% empty %}<tr><td colspan="3" class="empty">لا توجد قيود.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if is_hr %}
+  <div class="panel">
+    <div class="panel-head"><h2>الموظفون والرواتب</h2><a class="small" href="{% url 'hr:payroll_list' %}">مسيرات الرواتب</a></div>
+    <div class="panel-body">
+      <div class="kv">
+        <div class="row"><span>الموظفون النشطون</span><strong>{{ employees_count }}</strong></div>
+        <div class="row"><span>طلبات إجازة بانتظار البت</span><strong>{{ pending_leaves }}</strong></div>
+        {% if last_payroll %}
+        <div class="row"><span>آخر مسير رواتب</span><strong class="ltr">{{ last_payroll.number }}</strong></div>
+        <div class="row"><span>صافي آخر مسير</span><strong>{{ last_payroll.total_net|money }}</strong></div>
+        <div class="row"><span>حالة آخر مسير</span><span class="badge badge-{{ last_payroll.status|status_badge }}">{{ last_payroll.status|status_label }}</span></div>
+        {% else %}<div class="row"><span>مسيرات الرواتب</span><span class="muted">لا توجد مسيرات بعد</span></div>{% endif %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if is_production %}
+  <div class="panel">
+    <div class="panel-head"><h2>أوامر الإنتاج المفتوحة</h2><a class="small" href="{% url 'production:order_list' %}">عرض الكل</a></div>
+    <div class="panel-body tight table-wrap">
+      <table class="table">
+        <thead><tr><th>الأمر</th><th>المنتج</th><th class="num">الكمية</th><th>الحالة</th></tr></thead>
+        <tbody>
+        {% for o in production_orders %}
+          <tr><td><a class="ltr" href="{% url 'production:order_detail' o.pk %}">{{ o.number }}</a></td><td>{{ o.product.name }}</td><td class="num">{{ o.quantity|qty }}</td><td><span class="badge badge-{{ o.status|status_badge }}">{{ o.status|status_label }}</span></td></tr>
+        {% empty %}<tr><td colspan="4" class="empty">لا توجد أوامر إنتاج مفتوحة.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if recent_activity %}
+  <div class="panel">
+    <div class="panel-head"><h2>آخر النشاطات</h2><a class="small" href="{% url 'core:audit' %}">سجل التدقيق</a></div>
+    <div class="panel-body tight table-wrap">
+      <table class="table">
+        <thead><tr><th>المستخدم</th><th>الإجراء</th><th>التفاصيل</th><th>الوقت</th></tr></thead>
+        <tbody>
+        {% for log in recent_activity %}
+          <tr><td class="small">{{ log.user.display_name|default:"—" }}</td><td class="small">{{ log.action }}</td><td class="small">{{ log.details|truncatechars:50 }}</td><td class="small">{{ log.created_at|date:"m-d H:i" }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

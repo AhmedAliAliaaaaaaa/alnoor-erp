@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}الأقسام{% endblock %}
+{% block page_title %}الأقسام{% endblock %}
+{% block breadcrumb %}الموارد البشرية / الأقسام{% endblock %}
+{% block content %}
+<div class="grid grid-2">
+  <div class="panel">
+    <div class="panel-head"><h2>الأقسام</h2></div>
+    <div class="panel-body tight table-wrap">
+      <table class="table">
+        <thead><tr><th>القسم</th><th>المدير</th><th class="num">الموظفون</th><th class="num">إجمالي الأساسي</th></tr></thead>
+        <tbody>
+        {% for row in rows %}
+          <tr><td><strong>{{ row.department.name }}</strong>{% if row.department.notes %}<div class="sub">{{ row.department.notes }}</div>{% endif %}</td><td class="small">{{ row.department.manager|default:"—" }}</td><td class="num">{{ row.employees }}</td><td class="num">{{ row.payroll_cost|money }}</td></tr>
+        {% empty %}<tr><td colspan="4" class="empty">لا توجد أقسام.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>إضافة قسم</h2></div>
+    <form method="post" class="panel-body">
+      {% csrf_token %}
+      <div class="form-grid">{% include "partials/form_fields.html" %}</div>
+      <div class="form-actions"><button class="btn btn-primary">حفظ القسم</button><a class="btn btn-light" href="{% url 'hr:employee_list' %}">رجوع</a></div>
+    </form>
+  </div>
+</div>
+{% endblock %}

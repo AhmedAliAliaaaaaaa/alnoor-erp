@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}{{ payroll.number }}{% endblock %}
+{% block page_title %}مسير رواتب {{ payroll.number }}{% endblock %}
+{% block breadcrumb %}الموارد البشرية / مسيرات الرواتب / {{ payroll.number }}{% endblock %}
+{% block content %}
+<div class="detail-head">
+  <div>
+    <div class="detail-title">{{ payroll.number }} <span class="badge badge-{{ payroll.status|status_badge }}">{{ payroll.status|status_label }}</span></div>
+    <div class="detail-meta">{{ payroll.period_start }} → {{ payroll.period_end }} · أنشأه {{ payroll.created_by.display_name|default:"—" }}</div>
+    {% if payroll.approved_by %}<div class="detail-meta">اعتمده {{ payroll.approved_by.display_name }} في {{ payroll.approved_at|date:"Y-m-d H:i" }}</div>{% endif %}
+  </div>
+  <div class="btn-row">
+    {% if payroll.status == "draft" and user|can:"hr.edit" %}
+      <form method="post" action="{% url 'hr:payroll_submit' payroll.pk %}">{% csrf_token %}<button class="btn btn-primary">إرسال للمراجعة</button></form>
+    {% endif %}
+    {% if payroll.status == "review" %}
+      {% if user|can:"hr.approve" %}
+        {% if payroll.created_by_id == user.pk %}
+          <span class="badge badge-warning">لا يعتمد المُنشئ مسيره</span>
+        {% else %}
+          <form method="post" action="{% url 'hr:payroll_approve' payroll.pk %}">{% csrf_token %}<button class="btn btn-success">اعتماد المسير</button></form>
+        {% endif %}
+      {% endif %}
+    {% endif %}
+    {% if payroll.status == "approved" and user|can:"hr.approve" %}
+      <form method="post" action="{% url 'hr:payroll_post' payroll.pk %}">{% csrf_token %}<button class="btn btn-success">ترحيل القيد المحاسبي</button></form>
+    {% endif %}
+    {% if payroll.journal_entry %}<a class="btn btn-outline" href="{% url 'accounting:entry_detail' payroll.journal_entry.pk %}">القيد {{ payroll.journal_entry.number }}</a>{% endif %}
+    {% if payroll.status == "draft" or payroll.status == "review" %}
+      {% if user|can:"hr.approve" %}<form method="post" action="{% url 'hr:payroll_cancel' payroll.pk %}">{% csrf_token %}<button class="btn btn-danger" data-confirm="إلغاء المسير؟">إلغاء</button></form>{% endif %}
+    {% endif %}
+    <a class="btn btn-light" href="{% url 'hr:payroll_list' %}">رجوع</a>
+  </div>
+</div>
+<div class="grid grid-4" style="margin-bottom:16px">
+  <div class="stat"><div class="label">عدد الموظفين</div><div class="value">{{ payroll.employees_count }}</div></div>
+  <div class="stat green"><div class="label">إجمالي الاستحقاقات</div><div class="value">{{ payroll.total_gross|money }}</div></div>
+  <div class="stat red"><div class="label">إجمالي الاستقطاعات</div><div class="value">{{ payroll.total_deductions|money }}</div></div>
+  <div class="stat amber"><div class="label">صافي المستحق</div><div class="value">{{ payroll.total_net|money }}</div></div>
+</div>
+<div class="panel">
+  <div class="panel-head"><h2>قسائم الرواتب</h2><span class="small muted">الراتب + البدلات − الاستقطاعات</span></div>
+  <div class="panel-body tight table-wrap">
+    <table class="table">
+      <thead><tr><th>الموظف</th><th class="num">الأساسي</th><th class="num">البدلات</th><th class="num">استحقاقات أخرى</th><th class="num">استقطاعات</th><th class="num">خصم إجازات</th><th class="num">الإجمالي</th><th class="num">الصافي</th><th></th></tr></thead>
+      <tbody>
+      {% for p in payslips %}
+        <tr>
+          <td><strong>{{ p.employee.name }}</strong><div class="sub ltr">{{ p.employee.number }}</div></td>
+          <td class="num">{{ p.basic_salary|money }}</td>
+          <td class="num">{{ p.allowances|money }}</td>
+          <td class="num">{{ p.other_earnings|money }}</td>
+          <td class="num">{{ p.deductions|money }}</td>
+          <td class="num">{{ p.leave_deduction|money }}{% if p.unpaid_leave_days %}<div class="sub">{{ p.unpaid_leave_days|qty }} يوم</div>{% endif %}</td>
+          <td class="num">{{ p.gross|money }}</td>
+          <td class="num"><strong>{{ p.net|money }}</strong></td>
+          <td><a class="btn btn-sm btn-light" href="{% url 'hr:payslip_print' p.pk %}" target="_blank">قسيمة</a></td>
+        </tr>
+      {% empty %}<tr><td colspan="9" class="empty">لا توجد قسائم.</td></tr>{% endfor %}
+      </tbody>
+      <tfoot><tr><td>الإجمالي</td><td colspan="5"></td><td class="num">{{ payroll.total_gross|money }}</td><td class="num">{{ payroll.total_net|money }}</td><td></td></tr></tfoot>
+    </table>
+  </div>
+</div>
+{% endblock %}

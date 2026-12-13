@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}طلب إجازة{% endblock %}
+{% block page_title %}طلب إجازة جديد{% endblock %}
+{% block breadcrumb %}الموارد البشرية / الإجازات / جديد{% endblock %}
+{% block content %}
+<div class="panel" style="max-width:760px">
+  <div class="panel-head"><h2>بيانات الطلب</h2></div>
+  <form method="post" class="panel-body">
+    {% csrf_token %}
+    <div class="form-grid">{% include "partials/form_fields.html" %}</div>
+    <p class="help">تُحتسب أيام الإجازة تلقائياً شاملة يومي البداية والنهاية. تُخصم الإجازات غير المدفوعة من رواتب الفترة عند توليد المسير.</p>
+    <div class="form-actions"><button class="btn btn-primary">تسجيل الطلب</button><a class="btn btn-light" href="{% url 'hr:leave_list' %}">إلغاء</a></div>
+  </form>
+</div>
+{% endblock %}

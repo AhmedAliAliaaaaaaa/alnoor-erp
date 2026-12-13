@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}تقييم المخزون{% endblock %}
+{% block page_title %}تقييم المخزون{% endblock %}
+{% block breadcrumb %}المخزون / تقييم المخزون{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <form method="get" class="toolbar" style="margin:0">
+    <select name="warehouse">
+      <option value="">كل المستودعات</option>
+      {% for w in warehouses %}<option value="{{ w.pk }}" {% if warehouse == w.pk|stringformat:"s" %}selected{% endif %}>{{ w.name }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-light">تصفية</button>
+  </form>
+  <a class="btn btn-outline" href="{% url 'inventory:stock_levels' %}">الأرصدة</a>
+</div>
+<div class="grid grid-3" style="margin-bottom:16px">
+  <div class="stat"><div class="label">إجمالي قيمة المخزون</div><div class="value">{{ total|money }}</div><div class="hint">بسعر التكلفة</div></div>
+  {% for wh, value in by_warehouse.items %}
+    <div class="stat green"><div class="label">{{ wh }}</div><div class="value">{{ value|money }}</div></div>
+  {% endfor %}
+</div>
+<div class="panel">
+  <div class="panel-body tight table-wrap">
+    <table class="table">
+      <thead><tr><th>المنتج</th><th>المستودع</th><th class="num">الكمية</th><th class="num">تكلفة الوحدة</th><th class="num">القيمة</th></tr></thead>
+      <tbody>
+      {% for row in rows %}
+        <tr><td>{{ row.level.product.name }}</td><td>{{ row.level.warehouse.name }}</td><td class="num">{{ row.level.quantity|qty }}</td><td class="num">{{ row.level.product.cost_price|money }}</td><td class="num">{{ row.value|money }}</td></tr>
+      {% empty %}<tr><td colspan="5" class="empty">لا توجد بيانات.</td></tr>{% endfor %}
+      </tbody>
+      <tfoot><tr><td colspan="4">الإجمالي</td><td class="num">{{ total|money }}</td></tr></tfoot>
+    </table>
+  </div>
+</div>
+{% endblock %}

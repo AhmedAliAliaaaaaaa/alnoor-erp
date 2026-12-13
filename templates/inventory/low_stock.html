@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}المخزون المنخفض{% endblock %}
+{% block page_title %}المخزون المنخفض{% endblock %}
+{% block breadcrumb %}المخزون / المخزون المنخفض{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <span class="muted">المنتجات التي نزلت تحت الحد الأدنى — تُستخدم لتوليد مسودات أوامر شراء في وحدة المشتريات.</span>
+  <a class="btn btn-primary" href="{% url 'purchases:reorder' %}">توليد أوامر إعادة الطلب</a>
+</div>
+<div class="panel">
+  <div class="panel-body tight table-wrap">
+    <table class="table">
+      <thead><tr><th>المنتج</th><th>الرمز</th><th>الفئة</th><th class="num">المخزون</th><th class="num">الحد الأدنى</th><th class="num">النقص</th><th class="num">اقتراح الطلب</th><th></th></tr></thead>
+      <tbody>
+      {% for p in products %}
+        <tr>
+          <td><strong>{{ p.name }}</strong></td>
+          <td class="ltr small">{{ p.sku }}</td>
+          <td class="small">{{ p.category.name }}</td>
+          <td class="num"><span class="badge badge-danger">{{ p.stock|default:0|qty }}</span></td>
+          <td class="num">{{ p.reorder_level|qty }}</td>
+          <td class="num">{{ p.shortage|qty }}</td>
+          <td class="num">{{ p.shortage|qty }}</td>
+          <td><a class="btn btn-sm btn-light" href="{% url 'inventory:product_card' p.pk %}">بطاقة الصنف</a></td>
+        </tr>
+      {% empty %}<tr><td colspan="8" class="empty">لا توجد منتجات تحت الحد الأدنى.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

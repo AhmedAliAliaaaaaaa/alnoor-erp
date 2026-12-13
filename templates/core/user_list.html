@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}المستخدمون{% endblock %}
+{% block page_title %}المستخدمون{% endblock %}
+{% block breadcrumb %}النواة والإدارة / المستخدمون{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <form method="get" class="toolbar" style="margin:0;flex:1">
+    <input type="text" name="q" value="{{ q }}" placeholder="بحث بالاسم أو اسم المستخدم..." class="search">
+    <select name="role">
+      <option value="">كل الأدوار</option>
+      {% for r in roles %}<option value="{{ r.pk }}" {% if role_id == r.pk|stringformat:"s" %}selected{% endif %}>{{ r.name }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-light" type="submit">تصفية</button>
+  </form>
+  {% if user|can:"core.create" %}<a class="btn btn-primary" href="{% url 'core:user_create' %}">+ مستخدم جديد</a>{% endif %}
+</div>
+<div class="panel">
+  <div class="panel-body tight table-wrap">
+    <table class="table">
+      <thead><tr><th>المستخدم</th><th>الدور</th><th>البريد</th><th>الحالة</th><th>آخر دخول</th><th>إجراءات</th></tr></thead>
+      <tbody>
+      {% for u in page_obj %}
+        <tr>
+          <td><strong>{{ u.display_name }}</strong><div class="sub ltr">{{ u.username }}</div></td>
+          <td>{{ u.role_label }}</td>
+          <td class="ltr small">{{ u.email|default:"—" }}</td>
+          <td>
+            {% if u.is_locked %}<span class="badge badge-danger">مقفل</span>
+            {% elif not u.is_active %}<span class="badge badge-muted">موقوف</span>
+            {% else %}<span class="badge badge-success">نشط</span>{% endif %}
+            {% if u.is_superuser %}<span class="badge badge-primary">مدير النظام</span>{% endif %}
+          </td>
+          <td class="small">{{ u.last_login|date:"Y-m-d H:i"|default:"—" }}</td>
+          <td>
+            <div class="actions">
+              {% if user|can:"core.edit" %}
+              <a class="btn btn-sm btn-light" href="{% url 'core:user_edit' u.pk %}">تعديل</a>
+              {% if not u.is_superuser %}
+              <form method="post" action="{% url 'core:user_toggle' u.pk %}" style="display:inline">{% csrf_token %}
+                <button class="btn btn-sm {% if u.is_active %}btn-warning{% else %}btn-success{% endif %}" data-confirm="تأكيد تغيير حالة المستخدم؟">{% if u.is_active %}إيقاف{% else %}تفعيل{% endif %}</button>
+              </form>
+              {% endif %}
+              <form method="post" action="{% url 'core:user_reset_password' u.pk %}" style="display:inline">{% csrf_token %}
+                <button class="btn btn-sm btn-outline" data-confirm="إعادة تعيين كلمة المرور؟">كلمة المرور</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+      {% empty %}<tr><td colspan="6" class="empty">لا يوجد مستخدمون مطابقون.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

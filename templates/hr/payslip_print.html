@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}قسيمة راتب {{ payslip.employee.name }}{% endblock %}
+{% block page_title %}قسيمة راتب{% endblock %}
+{% block breadcrumb %}الموارد البشرية / قسيمة راتب{% endblock %}
+{% block content %}
+<div class="btn-row no-print" style="margin-bottom:14px">
+  <button class="btn btn-primary" onclick="window.print()">طباعة</button>
+  <a class="btn btn-light" href="{% url 'hr:payroll_detail' payslip.payroll.pk %}">رجوع</a>
+</div>
+<div class="panel">
+  <div class="panel-body">
+    <div class="detail-head">
+      <div>
+        <div class="detail-title">{{ company.name }}</div>
+        <div class="detail-meta">{{ company.address }} · {{ company.phone }}</div>
+      </div>
+      <div style="text-align:left">
+        <div class="detail-title">قسيمة راتب</div>
+        <div class="detail-meta ltr">{{ payslip.payroll.number }}</div>
+        <div class="detail-meta">{{ payslip.payroll.period_start }} → {{ payslip.payroll.period_end }}</div>
+      </div>
+    </div>
+    <div class="kv" style="margin-bottom:16px">
+      <div class="row"><span>الموظف</span><strong>{{ payslip.employee.name }}</strong></div>
+      <div class="row"><span>الرقم الوظيفي</span><span class="ltr">{{ payslip.employee.number }}</span></div>
+      <div class="row"><span>المسمى الوظيفي</span><span>{{ payslip.employee.job_title }}</span></div>
+      <div class="row"><span>القسم</span><span>{{ payslip.employee.department.name|default:"—" }}</span></div>
+      <div class="row"><span>الحساب البنكي</span><span class="ltr">{{ payslip.employee.bank_account|default:"—" }}</span></div>
+    </div>
+    <table class="table">
+      <thead><tr><th>البند</th><th>النوع</th><th class="num">المبلغ</th></tr></thead>
+      <tbody>
+      {% for line in payslip.lines.all %}
+        <tr><td>{{ line.name }}</td><td class="small">{{ line.get_kind_display }}</td><td class="num">{{ line.amount|money }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div class="totals">
+      <div class="row"><span>إجمالي الاستحقاقات</span><strong>{{ payslip.gross|money }}</strong></div>
+      <div class="row"><span>إجمالي الاستقطاعات</span><strong>{{ payslip.total_deductions|money }}</strong></div>
+      <div class="row grand"><span>صافي المستحق</span><strong>{{ payslip.net|money }} {{ company.currency }}</strong></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:50px">
+      <div>توقيع الموظف: ____________________</div>
+      <div>توقيع الموارد البشرية: ____________________</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

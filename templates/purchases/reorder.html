@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}إعادة الطلب{% endblock %}
+{% block page_title %}إعادة الطلب{% endblock %}
+{% block breadcrumb %}المشتريات / إعادة الطلب{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <span class="muted">منتجات تحت الحد الأدنى، مع المورد وسعر التوريد — تُجمّع المسودات حسب المورد.</span>
+  {% if user|can:"purchases.create" %}
+  <form method="post" style="margin:0">{% csrf_token %}<button class="btn btn-primary" data-confirm="توليد مسودات أوامر شراء من المخزون المنخفض؟">توليد مسودات أوامر الشراء</button></form>
+  {% endif %}
+</div>
+<div class="panel">
+  <div class="panel-body tight table-wrap">
+    <table class="table">
+      <thead><tr><th>المنتج</th><th class="num">المخزون</th><th class="num">الحد الأدنى</th><th class="num">النقص</th><th>المورد</th><th class="num">سعر التوريد</th><th class="num">الكمية المقترحة</th></tr></thead>
+      <tbody>
+      {% for row in rows %}
+        <tr>
+          <td><strong>{{ row.product.name }}</strong><div class="sub ltr">{{ row.product.sku }}</div></td>
+          <td class="num"><span class="badge badge-danger">{{ row.product.stock|default:0|qty }}</span></td>
+          <td class="num">{{ row.product.reorder_level|qty }}</td>
+          <td class="num">{{ row.product.shortage|qty }}</td>
+          <td>{% if row.link %}{{ row.link.supplier.name }}{% else %}<span class="badge badge-warning">دون مورد</span>{% endif %}</td>
+          <td class="num">{% if row.link %}{{ row.link.price|money }}{% else %}—{% endif %}</td>
+          <td class="num">{{ row.product.shortage|qty }}</td>
+        </tr>
+      {% empty %}<tr><td colspan="7" class="empty">لا توجد منتجات تحت الحد الأدنى.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

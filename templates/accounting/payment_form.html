@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}تسجيل دفعة{% endblock %}
+{% block page_title %}تسجيل دفعة / تحصيل{% endblock %}
+{% block breadcrumb %}المحاسبة / الدفعات / جديد{% endblock %}
+{% block content %}
+<form method="post">
+  {% csrf_token %}
+  <div class="grid grid-2">
+    <div class="panel">
+      <div class="panel-head"><h2>بيانات الدفعة</h2></div>
+      <div class="panel-body">
+        <div class="form-grid">
+          <div class="field">
+            <label for="{{ form.payment_type.id_for_label }}">نوع الدفعة <span class="req">*</span></label>
+            {{ form.payment_type }}
+            {% for e in form.payment_type.errors %}<div class="err">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="field">
+            <label for="{{ form.party.id_for_label }}">الطرف <span class="req">*</span></label>
+            {{ form.party }}
+            {% for e in form.party.errors %}<div class="err">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="field">
+            <label for="{{ form.date.id_for_label }}">التاريخ <span class="req">*</span></label>
+            {{ form.date }}
+            {% for e in form.date.errors %}<div class="err">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="field">
+            <label for="{{ form.amount.id_for_label }}">المبلغ <span class="req">*</span></label>
+            {{ form.amount }}
+            {% for e in form.amount.errors %}<div class="err">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="field">
+            <label for="{{ form.method.id_for_label }}">طريقة الدفع</label>
+            {{ form.method }}
+            {% for e in form.method.errors %}<div class="err">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="field">
+            <label for="{{ form.account.id_for_label }}">حساب الصندوق / البنك <span class="req">*</span></label>
+            {{ form.account }}
+            {% for e in form.account.errors %}<div class="err">{{ e }}</div>{% endfor %}
+          </div>
+          <div class="field" style="grid-column:1/-1">
+            <label for="{{ form.notes.id_for_label }}">ملاحظات</label>
+            {{ form.notes }}
+            {% for e in form.notes.errors %}<div class="err">{{ e }}</div>{% endfor %}
+          </div>
+        </div>
+        <p class="help">يُوزّع المبلغ تلقائياً على أقدم المستندات المستحقة للطرف. يُرحّل قيد الدفعة تلقائياً عند الحفظ.</p>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>المستندات المستحقة</h2><span class="small muted">توزيع تلقائي بالأقدم استحقاقاً</span></div>
+      <div class="panel-body tight table-wrap">
+        <table class="table">
+          <thead><tr><th>المستند</th><th>التاريخ</th><th>الاستحقاق</th><th class="num">المتبقي</th></tr></thead>
+          <tbody>
+          {% for doc in open_documents %}
+            <tr>
+              <td class="ltr"><strong>{{ doc.number }}</strong></td>
+              <td class="small">{{ doc.date }}</td>
+              <td class="small">{{ doc.due_date }}</td>
+              <td class="num">{{ doc.amount_due|money }}</td>
+            </tr>
+          {% empty %}<tr><td colspan="4" class="empty">لا توجد مستندات مستحقة لهذا الطرف.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="form-actions" style="border:none">
+    <button class="btn btn-primary btn-lg">حفظ الدفعة وترحيل القيد</button>
+    <a class="btn btn-light" href="{% url 'accounting:payment_list' %}">إلغاء</a>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+  (function () {
+    const type = document.getElementById('{{ form.payment_type.id_for_label }}');
+    const party = document.getElementById('{{ form.party.id_for_label }}');
+    if (!type || !party) return;
+    const all = Array.from(party.options).map(o => ({ value: o.value, text: o.text }));
+    function filterParty() {
+      const wanted = type.value;
+      party.innerHTML = '';
+      all.forEach(function (item) {
+        if (!item.value) { party.appendChild(new Option(item.text, '')); return; }
+        if (item.value.indexOf(wanted + ':') === 0) party.appendChild(new Option(item.text, item.value));
+      });
+      if (party.options.length <= 1) party.appendChild(new Option('— لا يوجد طرف مطابق —', ''));
+    }
+    type.addEventListener('change', filterParty);
+    filterParty();
+  })();
+</script>
+{% endblock %}

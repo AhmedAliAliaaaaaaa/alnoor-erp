@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}{{ employee.name }}{% endblock %}
+{% block page_title %}ملف الموظف{% endblock %}
+{% block breadcrumb %}الموارد البشرية / الموظفون / {{ employee.name }}{% endblock %}
+{% block content %}
+<div class="detail-head">
+  <div>
+    <div class="detail-title">{{ employee.name }} <span class="badge badge-{% if employee.status == 'active' %}success{% elif employee.status == 'on_leave' %}warning{% else %}danger{% endif %}">{{ employee.get_status_display }}</span></div>
+    <div class="detail-meta">الرقم الوظيفي {{ employee.number }} · {{ employee.job_title }} · {{ employee.department.name|default:"بدون قسم" }}</div>
+  </div>
+  <div class="btn-row">
+    {% if user|can:"hr.edit" %}<a class="btn btn-light" href="{% url 'hr:employee_edit' employee.pk %}">تعديل البيانات</a>{% endif %}
+    <a class="btn btn-outline" href="{% url 'hr:employee_list' %}">رجوع</a>
+  </div>
+</div>
+<div class="grid grid-4" style="margin-bottom:16px">
+  <div class="stat"><div class="label">الراتب الأساسي</div><div class="value">{{ employee.basic_salary|money }}</div></div>
+  <div class="stat green"><div class="label">البدلات</div><div class="value">{{ employee.total_allowances|money }}</div></div>
+  <div class="stat amber"><div class="label">إجمالي الراتب</div><div class="value">{{ employee.gross_salary|money }}</div></div>
+  <div class="stat cyan"><div class="label">تاريخ التعيين</div><div class="value" style="font-size:18px">{{ employee.hire_date }}</div></div>
+</div>
+<div class="grid grid-2">
+  <div>
+    <div class="panel">
+      <div class="panel-head"><h2>بنود الراتب</h2><span class="small muted">استحقاقات واستقطاعات إضافية</span></div>
+      <div class="panel-body tight table-wrap">
+        <table class="table">
+          <thead><tr><th>البند</th><th>النوع</th><th class="num">المبلغ</th></tr></thead>
+          <tbody>
+          {% for item in items %}
+            <tr><td>{{ item.component.name }}</td><td><span class="badge {% if item.component.kind == 'earning' %}badge-success{% else %}badge-danger{% endif %}">{{ item.component.get_kind_display }}</span></td><td class="num">{{ item.amount|money }}</td></tr>
+          {% empty %}<tr><td colspan="3" class="empty">لا توجد بنود إضافية.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if user|can:"hr.edit" %}
+      <form method="post" class="panel-body" style="border-top:1px solid var(--line)">
+        {% csrf_token %}
+        <div class="form-grid">{% include "partials/form_fields.html" %}</div>
+        <button class="btn btn-primary btn-sm">حفظ البند</button>
+      </form>
+      {% endif %}
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>بيانات إضافية</h2></div>
+      <div class="panel-body kv">
+        <div class="row"><span>الهوية</span><span class="ltr">{{ employee.national_id|default:"—" }}</span></div>
+        <div class="row"><span>الهاتف</span><span class="ltr">{{ employee.phone|default:"—" }}</span></div>
+        <div class="row"><span>البريد</span><span>{{ employee.email|default:"—" }}</span></div>
+        <div class="row"><span>الحساب البنكي</span><span class="ltr">{{ employee.bank_account|default:"—" }}</span></div>
+        <div class="row"><span>الخصومات الثابتة</span><span class="num">{{ employee.fixed_deduction|money }}</span></div>
+        <div class="row"><span>حساب المستخدم</span><span>{{ employee.user.username|default:"—" }}</span></div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <div class="panel-head"><h2>آخر قسائم الرواتب</h2></div>
+      <div class="panel-body tight table-wrap">
+        <table class="table">
+          <thead><tr><th>المسير</th><th>الفترة</th><th class="num">الصافي</th><th></th></tr></thead>
+          <tbody>
+          {% for p in payslips %}
+            <tr><td class="ltr">{{ p.payroll.number }}</td><td class="small">{{ p.payroll.period_start }} → {{ p.payroll.period_end }}</td><td class="num">{{ p.net|money }}</td><td><a class="btn btn-sm btn-light" href="{% url 'hr:payslip_print' p.pk %}" target="_blank">قسيمة</a></td></tr>
+          {% empty %}<tr><td colspan="4" class="empty">لا توجد قسائم.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>الإجازات</h2></div>
+      <div class="panel-body tight table-wrap">
+        <table class="table">
+          <thead><tr><th>الطلب</th><th>النوع</th><th>من — إلى</th><th class="num">الأيام</th><th>الحالة</th></tr></thead>
+          <tbody>
+          {% for l in leaves %}
+            <tr><td class="ltr">{{ l.number }}</td><td>{{ l.leave_type.name }}</td><td class="small">{{ l.date_from }} — {{ l.date_to }}</td><td class="num">{{ l.days|qty }}</td><td><span class="badge badge-{{ l.status|status_badge }}">{{ l.status|status_label }}</span></td></tr>
+          {% empty %}<tr><td colspan="5" class="empty">لا توجد إجازات.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

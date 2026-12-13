@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}الميزانية العمومية{% endblock %}
+{% block page_title %}الميزانية العمومية{% endblock %}
+{% block breadcrumb %}المحاسبة / الميزانية العمومية{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <form method="get" class="toolbar" style="margin:0;flex:1">
+    <label class="check">كما في <input type="date" name="as_of" value="{{ as_of|date:'Y-m-d' }}"></label>
+    <button class="btn btn-light">تحديث</button>
+  </form>
+  <button class="btn btn-outline no-print" onclick="window.print()">طباعة</button>
+</div>
+<div class="grid grid-3" style="margin-bottom:16px">
+  <div class="stat"><div class="label">إجمالي الأصول</div><div class="value">{{ total_assets|money }}</div></div>
+  <div class="stat amber"><div class="label">إجمالي الخصوم</div><div class="value">{{ total_liabilities|money }}</div></div>
+  <div class="stat green"><div class="label">حقوق الملكية + صافي الربح</div><div class="value">{{ total_equity|money }}</div></div>
+</div>
+<div class="grid grid-2">
+  <div class="panel">
+    <div class="panel-head"><h2>الأصول</h2></div>
+    <div class="panel-body tight table-wrap">
+      <table class="table">
+        <thead><tr><th>الرمز</th><th>الحساب</th><th class="num">الرصيد</th></tr></thead>
+        <tbody>
+        {% for row in assets %}<tr><td class="ltr">{{ row.account.code }}</td><td>{{ row.account.name }}</td><td class="num">{{ row.balance|money }}</td></tr>
+        {% empty %}<tr><td colspan="3" class="empty">لا توجد أرصدة أصول.</td></tr>{% endfor %}
+        </tbody>
+        <tfoot><tr><td colspan="2">إجمالي الأصول</td><td class="num">{{ total_assets|money }}</td></tr></tfoot>
+      </table>
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <div class="panel-head"><h2>الخصوم</h2></div>
+      <div class="panel-body tight table-wrap">
+        <table class="table">
+          <thead><tr><th>الرمز</th><th>الحساب</th><th class="num">الرصيد</th></tr></thead>
+          <tbody>
+          {% for row in liabilities %}<tr><td class="ltr">{{ row.account.code }}</td><td>{{ row.account.name }}</td><td class="num">{{ row.balance|money }}</td></tr>
+          {% empty %}<tr><td colspan="3" class="empty">لا توجد أرصدة خصوم.</td></tr>{% endfor %}
+          </tbody>
+          <tfoot><tr><td colspan="2">إجمالي الخصوم</td><td class="num">{{ total_liabilities|money }}</td></tr></tfoot>
+        </table>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>حقوق الملكية</h2></div>
+      <div class="panel-body tight table-wrap">
+        <table class="table">
+          <thead><tr><th>الرمز</th><th>الحساب</th><th class="num">الرصيد</th></tr></thead>
+          <tbody>
+          {% for row in equity %}<tr><td class="ltr">{{ row.account.code }}</td><td>{{ row.account.name }}</td><td class="num">{{ row.balance|money }}</td></tr>{% endfor %}
+          <tr><td colspan="2">صافي ربح الفترة</td><td class="num">{{ net_profit|money }}</td></tr>
+          </tbody>
+          <tfoot><tr><td colspan="2">إجمالي حقوق الملكية</td><td class="num">{{ total_equity|money }}</td></tr></tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="panel"><div class="panel-body small muted">التحقق: الأصول {{ total_assets|money }} = الخصوم {{ total_liabilities|money }} + حقوق الملكية {{ total_equity|money }}</div></div>
+{% endblock %}

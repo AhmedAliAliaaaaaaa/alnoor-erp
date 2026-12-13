@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}{{ quote.number }}{% endblock %}
+{% block page_title %}عرض سعر {{ quote.number }}{% endblock %}
+{% block breadcrumb %}المبيعات / عروض الأسعار / {{ quote.number }}{% endblock %}
+{% block content %}
+<div class="detail-head">
+  <div>
+    <div class="detail-title">{{ quote.number }} <span class="badge badge-{{ quote.status|status_badge }}">{{ quote.status|status_label }}</span></div>
+    <div class="detail-meta">{{ quote.customer.name }} · {{ quote.date }} · صالح حتى {{ quote.valid_until|default:"—" }}</div>
+  </div>
+  <div class="btn-row">
+    <a class="btn btn-outline" href="{% url 'sales:quote_print' quote.pk %}" target="_blank">طباعة</a>
+    {% if quote.status != "accepted" and quote.status != "rejected" %}
+      {% if user|can:"sales.edit" %}
+        <form method="post" action="{% url 'sales:quote_send' quote.pk %}">{% csrf_token %}<button class="btn btn-light">إرسال</button></form>
+        <form method="post" action="{% url 'sales:quote_reject' quote.pk %}">{% csrf_token %}<button class="btn btn-outline" data-confirm="رفض العرض؟">رفض</button></form>
+        <form method="post" action="{% url 'sales:quote_convert' quote.pk %}">{% csrf_token %}<button class="btn btn-success" data-confirm="قبول العرض وتحويله إلى أمر بيع؟">قبول وتحويل لأمر بيع</button></form>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+<div class="panel">
+  <div class="panel-head"><h2>بنود العرض</h2></div>
+  <div class="panel-body tight table-wrap">
+    <table class="table">
+      <thead><tr><th>#</th><th>المنتج</th><th>الوصف</th><th class="num">الكمية</th><th class="num">السعر</th><th class="num">الخصم</th><th class="num">الضريبة</th><th class="num">الصافي</th></tr></thead>
+      <tbody>
+      {% for line in quote.lines.all %}
+        <tr>
+          <td>{{ forloop.counter }}</td>
+          <td><strong>{{ line.product.name }}</strong><div class="sub ltr">{{ line.product.sku }}</div></td>
+          <td class="small">{{ line.description|default:"—" }}</td>
+          <td class="num">{{ line.quantity|qty }}</td>
+          <td class="num">{{ line.unit_price|money }}</td>
+          <td class="num">{{ line.discount|money }}</td>
+          <td class="num">{{ line.tax_rate|pct }}</td>
+          <td class="num">{{ line.line_total|money }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="panel-body">
+    <div class="totals">
+      <div class="row"><span>قبل الضريبة</span><strong>{{ quote.subtotal|money }}</strong></div>
+      <div class="row"><span>الضريبة</span><strong>{{ quote.tax|money }}</strong></div>
+      <div class="row grand"><span>الإجمالي</span><strong>{{ quote.total|money }} {{ company.currency }}</strong></div>
+    </div>
+    {% if quote.notes %}<p class="muted small" style="margin-top:12px">ملاحظات: {{ quote.notes }}</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}مركز التقارير{% endblock %}
+{% block page_title %}مركز التقارير{% endblock %}
+{% block breadcrumb %}التقارير / المركز{% endblock %}
+{% block content %}
+<div class="grid grid-4" style="margin-bottom:18px">
+  <div class="stat"><div class="label">فواتير البيع</div><div class="value">{{ stats.invoices }}</div></div>
+  <div class="stat green"><div class="label">مبيعات الشهر</div><div class="value">{{ stats.sales_month|money }}</div></div>
+  <div class="stat amber"><div class="label">مشتريات الشهر</div><div class="value">{{ stats.purchases_month|money }}</div></div>
+  <div class="stat cyan"><div class="label">القيود المرحّلة</div><div class="value">{{ stats.journal_entries }}</div></div>
+</div>
+<div class="grid grid-3">
+  <div class="panel">
+    <div class="panel-head"><h2>المبيعات والعملاء</h2></div>
+    <div class="panel-body">
+      <p class="muted small">تحليل المبيعات حسب العميل والمنتج مع تصدير CSV.</p>
+      <div class="btn-row" style="margin-top:12px"><a class="btn btn-primary" href="{% url 'reports:sales_report' %}">تقرير المبيعات</a><a class="btn btn-light" href="{% url 'sales:customer_list' %}">العملاء</a></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>المشتريات والموردون</h2></div>
+    <div class="panel-body">
+      <p class="muted small">مشتريات الفترة حسب المورد وأوامر الشراء.</p>
+      <div class="btn-row" style="margin-top:12px"><a class="btn btn-primary" href="{% url 'reports:purchases_report' %}">تقرير المشتريات</a><a class="btn btn-light" href="{% url 'purchases:po_list' %}">أوامر الشراء</a></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>المخزون</h2></div>
+    <div class="panel-body">
+      <p class="muted small">كميات وقيمة المخزون لكل منتج مع تنبيهات الحد الأدنى.</p>
+      <div class="btn-row" style="margin-top:12px"><a class="btn btn-primary" href="{% url 'reports:stock_report' %}">تقييم المخزون</a><a class="btn btn-light" href="{% url 'inventory:low_stock' %}">المخزون المنخفض</a></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>المحاسبة</h2></div>
+    <div class="panel-body">
+      <p class="muted small">ميزان المراجعة، دفتر الأستاذ، قائمة الدخل، أعمار الديون والميزانية العمومية.</p>
+      <div class="btn-row" style="margin-top:12px"><a class="btn btn-primary" href="{% url 'accounting:trial_balance' %}">ميزان المراجعة</a><a class="btn btn-light" href="{% url 'accounting:income_statement' %}">قائمة الدخل</a></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>الموارد البشرية</h2></div>
+    <div class="panel-body">
+      <p class="muted small">ملفات الموظفين، الإجازات ومسيرات الرواتب والقسائم.</p>
+      <div class="btn-row" style="margin-top:12px"><a class="btn btn-primary" href="{% url 'hr:payroll_list' %}">مسيرات الرواتب</a><a class="btn btn-light" href="{% url 'hr:employee_list' %}">الموظفون</a></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>الإنتاج</h2></div>
+    <div class="panel-body">
+      <p class="muted small">أوامر الإنتاج، قوائم المواد وتكاليف التصنيع.</p>
+      <div class="btn-row" style="margin-top:12px"><a class="btn btn-primary" href="{% url 'production:order_list' %}">أوامر الإنتاج</a><a class="btn btn-light" href="{% url 'production:bom_list' %}">قوائم المواد</a></div>
+    </div>
+  </div>
+</div>
+<div class="panel">
+  <div class="panel-head"><h2>أرقام سريعة</h2></div>
+  <div class="panel-body">
+    <div class="kv">
+      <div class="row"><span>العملاء النشطون</span><strong>{{ stats.customers }}</strong></div>
+      <div class="row"><span>الموردون النشطون</span><strong>{{ stats.suppliers }}</strong></div>
+      <div class="row"><span>المنتجات النشطة</span><strong>{{ stats.products }}</strong></div>
+      <div class="row"><span>الموظفون</span><strong>{{ stats.employees }}</strong></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}أعمار الديون{% endblock %}
+{% block page_title %}أعمار الديون{% endblock %}
+{% block breadcrumb %}المحاسبة / أعمار الديون{% endblock %}
+{% block content %}
+<div class="grid grid-2" style="margin-bottom:16px">
+  <div class="stat"><div class="label">إجمالي المستحق لنا (AR)</div><div class="value">{{ ar_total|money }}</div><div class="hint">فواتير بيع غير محصّلة</div></div>
+  <div class="stat amber"><div class="label">إجمالي المستحق علينا (AP)</div><div class="value">{{ ap_total|money }}</div><div class="hint">فواتير موردين غير مدفوعة</div></div>
+</div>
+<div class="panel">
+  <div class="panel-head"><h2>أعمار الذمم المدينة — العملاء</h2></div>
+  <div class="panel-body tight table-wrap">
+    <table class="table">
+      <thead><tr><th>الفاتورة</th><th>العميل</th><th>الاستحقاق</th><th class="num">المتبقي</th><th class="num">العمر (يوم)</th><th>الفئة</th></tr></thead>
+      <tbody>
+      {% for row in ar_rows %}
+        <tr>
+          <td class="ltr">{{ row.document.number }}</td>
+          <td>{{ row.document.customer.name }}</td>
+          <td class="small">{{ row.document.due_date }}</td>
+          <td class="num">{{ row.outstanding|money }}</td>
+          <td class="num">{{ row.days }}</td>
+          <td><span class="badge {% if row.bucket == 'current' %}badge-success{% elif row.bucket == 'd30' %}badge-warning{% else %}badge-danger{% endif %}">
+            {% if row.bucket == "current" %}غير مستحقة{% elif row.bucket == "d30" %}1-30{% elif row.bucket == "d60" %}31-60{% else %}+60{% endif %}
+          </span></td>
+        </tr>
+      {% empty %}<tr><td colspan="6" class="empty">لا توجد ذمم مدينة.</td></tr>{% endfor %}
+      </tbody>
+      <tfoot><tr><td colspan="3">الإجمالي</td><td class="num">{{ ar_total|money }}</td><td colspan="2"></td></tr></tfoot>
+    </table>
+  </div>
+</div>
+<div class="panel">
+  <div class="panel-head"><h2>أعمار الذمم الدائنة — الموردون</h2></div>
+  <div class="panel-body tight table-wrap">
+    <table class="table">
+      <thead><tr><th>الفاتورة</th><th>المورد</th><th>الاستحقاق</th><th class="num">المتبقي</th><th class="num">العمر (يوم)</th><th>الفئة</th></tr></thead>
+      <tbody>
+      {% for row in ap_rows %}
+        <tr>
+          <td class="ltr">{{ row.document.number }}</td>
+          <td>{{ row.document.supplier.name }}</td>
+          <td class="small">{{ row.document.due_date }}</td>
+          <td class="num">{{ row.outstanding|money }}</td>
+          <td class="num">{{ row.days }}</td>
+          <td><span class="badge {% if row.bucket == 'current' %}badge-success{% elif row.bucket == 'd30' %}badge-warning{% else %}badge-danger{% endif %}">
+            {% if row.bucket == "current" %}غير مستحقة{% elif row.bucket == "d30" %}1-30{% elif row.bucket == "d60" %}31-60{% else %}+60{% endif %}
+          </span></td>
+        </tr>
+      {% empty %}<tr><td colspan="6" class="empty">لا توجد ذمم دائنة.</td></tr>{% endfor %}
+      </tbody>
+      <tfoot><tr><td colspan="3">الإجمالي</td><td class="num">{{ ap_total|money }}</td><td colspan="2"></td></tr></tfoot>
+    </table>
+  </div>
+</div>
+{% endblock %}

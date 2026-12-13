@@ -1,0 +1,58 @@
+{% load static %}<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>تسجيل الدخول | نظام ERP</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body class="auth-body">
+  <div class="auth-shell">
+    <section class="auth-hero">
+      <div class="auth-logo">ERP</div>
+      <h1>نظام إدارة موارد المؤسسة</h1>
+      <p>المحاسبة، المبيعات، المشتريات، المخزون، الموارد البشرية، الإنتاج والتقارير — في نظام واحد مترابط.</p>
+      <ul class="auth-points">
+        <li>صلاحيات وأدوار لكل موظف</li>
+        <li>قيود محاسبية آلية ومتوازنة</li>
+        <li>ترقيم مستندات وسجل تدقيق</li>
+      </ul>
+    </section>
+    <section class="auth-card">
+      <h2>تسجيل الدخول</h2>
+      <p class="muted">استخدم حسابك المؤسسي للمتابعة.</p>
+      {% if messages %}
+        {% for message in messages %}
+          <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+      <form method="post" class="auth-form">
+        {% csrf_token %}
+        <div class="field">
+          <label for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
+          {{ form.username }}
+          {% for error in form.username.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="field">
+          <label for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
+          {{ form.password }}
+          {% for error in form.password.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">دخول النظام</button>
+      </form>
+      <div class="demo-box">
+        <strong>حسابات تجريبية (كلمة المرور: <span dir="ltr">123456</span>)</strong>
+        <div class="demo-grid">
+          <span>مدير النظام</span><code dir="ltr">admin</code>
+          <span>المحاسب</span><code dir="ltr">accountant</code>
+          <span>المبيعات</span><code dir="ltr">sales</code>
+          <span>المخزون</span><code dir="ltr">store</code>
+          <span>المشتريات</span><code dir="ltr">purchasing</code>
+          <span>الموارد البشرية</span><code dir="ltr">hr</code>
+          <span>المدير</span><code dir="ltr">manager</code>
+        </div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

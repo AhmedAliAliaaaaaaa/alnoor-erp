@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}الأدوار والصلاحيات{% endblock %}
+{% block page_title %}الأدوار والصلاحيات{% endblock %}
+{% block breadcrumb %}النواة والإدارة / الأدوار{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <span class="muted">مصفوفة الصلاحيات: كل دور × كل إجراء في كل وحدة. الكود يتحقق من هذه الصلاحيات فعلياً في كل صفحة.</span>
+  {% if user|can:"core.create" %}<a class="btn btn-primary" href="{% url 'core:role_create' %}">+ دور جديد</a>{% endif %}
+</div>
+<div class="panel">
+  <div class="panel-body tight table-wrap">
+    <table class="table">
+      <thead><tr><th>الدور</th><th>الوصف</th><th>عدد المستخدمين</th><th>الصلاحيات الممنوحة</th><th>إجراءات</th></tr></thead>
+      <tbody>
+      {% for role in roles %}
+        <tr>
+          <td><strong>{{ role.name }}</strong><div class="sub ltr">{{ role.slug }}</div></td>
+          <td class="small">{{ role.description|default:"—" }}</td>
+          <td>{{ role.user_count }}</td>
+          <td><span class="badge badge-primary">{{ role.permission_count }} صلاحية</span></td>
+          <td>
+            {% if user|can:"core.edit" %}<a class="btn btn-sm btn-light" href="{% url 'core:role_edit' role.pk %}">تعديل الصلاحيات</a>{% endif %}
+          </td>
+        </tr>
+      {% empty %}<tr><td colspan="5" class="empty">لا توجد أدوار.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

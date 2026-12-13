@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}دفعة {{ payment.number }}{% endblock %}
+{% block page_title %}دفعة {{ payment.number }}{% endblock %}
+{% block breadcrumb %}المحاسبة / الدفعات / {{ payment.number }}{% endblock %}
+{% block content %}
+<div class="detail-head">
+  <div>
+    <div class="detail-title">{{ payment.number }} <span class="badge {% if payment.payment_type == 'customer' %}badge-success{% else %}badge-warning{% endif %}">{{ payment.get_payment_type_display }}</span></div>
+    <div class="detail-meta">{{ payment.party_name }} · {{ payment.date }} · {{ payment.get_method_display }}</div>
+  </div>
+  <div class="btn-row">
+    {% if payment.journal_entry %}<a class="btn btn-outline" href="{% url 'accounting:entry_detail' payment.journal_entry.pk %}">القيد {{ payment.journal_entry.number }}</a>{% endif %}
+    <a class="btn btn-light" href="{% url 'accounting:payment_list' %}">رجوع</a>
+  </div>
+</div>
+<div class="grid grid-3" style="margin-bottom:16px">
+  <div class="stat"><div class="label">المبلغ</div><div class="value">{{ payment.amount|money }}</div></div>
+  <div class="stat green"><div class="label">الموزّع</div><div class="value">{{ payment.allocated_total|money }}</div></div>
+  <div class="stat amber"><div class="label">غير الموزّع (دفعة مقدمة)</div><div class="value">{{ payment.unallocated_total|money }}</div></div>
+</div>
+<div class="panel">
+  <div class="panel-head"><h2>توزيع الدفعة</h2></div>
+  <div class="panel-body tight table-wrap">
+    <table class="table">
+      <thead><tr><th>المستند</th><th>النوع</th><th class="num">المبلغ المخصص</th></tr></thead>
+      <tbody>
+      {% for a in allocations %}
+        <tr>
+          <td class="ltr">{{ a.document_number }}</td>
+          <td>{{ a.get_document_type_display }}</td>
+          <td class="num">{{ a.amount|money }}</td>
+        </tr>
+      {% empty %}<tr><td colspan="3" class="empty">لم يتم توزيع الدفعة على مستندات (دفعة مقدمة).</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="panel-foot small muted">
+    الحساب: {{ payment.account.code }} — {{ payment.account.name }} · أنشأها {{ payment.created_by.display_name|default:"—" }} في {{ payment.created_at|date:"Y-m-d H:i" }}
+    {% if payment.notes %}<br>ملاحظات: {{ payment.notes }}{% endif %}
+  </div>
+</div>
+{% endblock %}

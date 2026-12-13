@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}أوامر البيع{% endblock %}
+{% block page_title %}أوامر البيع{% endblock %}
+{% block breadcrumb %}المبيعات / أوامر البيع{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <form method="get" class="toolbar" style="margin:0;flex:1">
+    <input type="text" name="q" value="{{ q }}" placeholder="بحث برقم الأمر أو العميل..." class="search">
+    <select name="status"><option value="">كل الحالات</option>{% for value, label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    <button class="btn btn-light">تصفية</button>
+  </form>
+</div>
+<div class="panel">
+  <div class="panel-body tight table-wrap">
+    <table class="table">
+      <thead><tr><th>الرقم</th><th>العميل</th><th>التاريخ</th><th class="num">الإجمالي</th><th class="num">المسلّم</th><th class="num">المفوتر</th><th>الحالة</th><th></th></tr></thead>
+      <tbody>
+      {% for o in page_obj %}
+        <tr>
+          <td><a href="{% url 'sales:order_detail' o.pk %}" class="ltr"><strong>{{ o.number }}</strong></a></td>
+          <td>{{ o.customer.name }}</td>
+          <td class="small">{{ o.date }}</td>
+          <td class="num">{{ o.total|money }}</td>
+          <td class="num">{{ o.delivered_total|qty }}</td>
+          <td class="num">{{ o.invoiced_total|qty }}</td>
+          <td><span class="badge badge-{{ o.status|status_badge }}">{{ o.status|status_label }}</span></td>
+          <td><a class="btn btn-sm btn-light" href="{% url 'sales:order_detail' o.pk %}">عرض</a></td>
+        </tr>
+      {% empty %}<tr><td colspan="8" class="empty">لا توجد أوامر بيع. ابدأ من عرض سعر مقبول.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

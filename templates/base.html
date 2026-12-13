@@ -1,0 +1,136 @@
+{% load static erp_tags %}<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}نظام ERP{% endblock %} | {{ company.name|default:"نظام ERP" }}</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+<aside class="sidebar">
+  <a class="brand" href="{% url 'dashboard' %}">
+    <span class="brand-mark">ERP</span>
+    <span class="brand-text">
+      <strong>{{ company.name|default:"نظام ERP" }}</strong>
+      <small>إدارة موارد المؤسسة</small>
+    </span>
+  </a>
+
+  <nav class="nav">
+    <a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"><span class="ico">▦</span> لوحة المتابعة</a>
+
+    {% if user|can:"sales.view" %}
+      <div class="nav-group">المبيعات والعملاء</div>
+      <a href="{% url 'sales:customer_list' %}" class="nav-link {% if request.resolver_match.url_name == 'customer_list' %}active{% endif %}"><span class="ico">◉</span> العملاء</a>
+      <a href="{% url 'sales:quote_list' %}" class="nav-link {% if 'quote' in request.resolver_match.url_name %}active{% endif %}"><span class="ico">▤</span> عروض الأسعار</a>
+      <a href="{% url 'sales:order_list' %}" class="nav-link {% if 'order' in request.resolver_match.url_name %}active{% endif %}"><span class="ico">▣</span> أوامر البيع</a>
+      <a href="{% url 'sales:invoice_list' %}" class="nav-link {% if 'invoice' in request.resolver_match.url_name %}active{% endif %}"><span class="ico">▧</span> فواتير البيع</a>
+    {% endif %}
+
+    {% if user|can:"purchases.view" %}
+      <div class="nav-group">المشتريات والموردون</div>
+      <a href="{% url 'purchases:supplier_list' %}" class="nav-link {% if request.resolver_match.url_name == 'supplier_list' %}active{% endif %}"><span class="ico">◈</span> الموردون</a>
+      <a href="{% url 'purchases:po_list' %}" class="nav-link {% if 'po' in request.resolver_match.url_name %}active{% endif %}"><span class="ico">▤</span> أوامر الشراء</a>
+      <a href="{% url 'purchases:bill_list' %}" class="nav-link {% if 'bill' in request.resolver_match.url_name %}active{% endif %}"><span class="ico">▧</span> فواتير الموردين</a>
+      <a href="{% url 'purchases:reorder' %}" class="nav-link {% if request.resolver_match.url_name == 'reorder' %}active{% endif %}"><span class="ico">↻</span> إعادة الطلب</a>
+    {% endif %}
+
+    {% if user|can:"inventory.view" %}
+      <div class="nav-group">المخزون والمستودعات</div>
+      <a href="{% url 'inventory:product_list' %}" class="nav-link {% if request.resolver_match.url_name == 'product_list' %}active{% endif %}"><span class="ico">▢</span> المنتجات</a>
+      <a href="{% url 'inventory:stock_levels' %}" class="nav-link {% if request.resolver_match.url_name == 'stock_levels' %}active{% endif %}"><span class="ico">▥</span> أرصدة المخزون</a>
+      <a href="{% url 'inventory:movement_list' %}" class="nav-link {% if request.resolver_match.url_name == 'movement_list' %}active{% endif %}"><span class="ico">⇄</span> حركات المخزون</a>
+      <a href="{% url 'inventory:low_stock' %}" class="nav-link {% if request.resolver_match.url_name == 'low_stock' %}active{% endif %}"><span class="ico">⚠</span> المخزون المنخفض</a>
+    {% endif %}
+
+    {% if user|can:"accounting.view" %}
+      <div class="nav-group">المحاسبة والمالية</div>
+      <a href="{% url 'accounting:account_list' %}" class="nav-link {% if request.resolver_match.url_name == 'account_list' %}active{% endif %}"><span class="ico">☰</span> دليل الحسابات</a>
+      <a href="{% url 'accounting:entry_list' %}" class="nav-link {% if 'entry' in request.resolver_match.url_name %}active{% endif %}"><span class="ico">▤</span> قيود اليومية</a>
+      <a href="{% url 'accounting:payment_list' %}" class="nav-link {% if 'payment' in request.resolver_match.url_name %}active{% endif %}"><span class="ico">₪</span> الدفعات</a>
+      <a href="{% url 'accounting:trial_balance' %}" class="nav-link {% if request.resolver_match.url_name == 'trial_balance' %}active{% endif %}"><span class="ico">⚖</span> ميزان المراجعة</a>
+      <a href="{% url 'accounting:income_statement' %}" class="nav-link {% if request.resolver_match.url_name == 'income_statement' %}active{% endif %}"><span class="ico">↗</span> قائمة الدخل</a>
+      <a href="{% url 'accounting:aging' %}" class="nav-link {% if request.resolver_match.url_name == 'aging' %}active{% endif %}"><span class="ico">⏱</span> أعمار الديون</a>
+    {% endif %}
+
+    {% if user|can:"hr.view" %}
+      <div class="nav-group">الموارد البشرية</div>
+      <a href="{% url 'hr:employee_list' %}" class="nav-link {% if request.resolver_match.url_name == 'employee_list' %}active{% endif %}"><span class="ico">♟</span> الموظفون</a>
+      <a href="{% url 'hr:leave_list' %}" class="nav-link {% if 'leave' in request.resolver_match.url_name %}active{% endif %}"><span class="ico">▨</span> الإجازات</a>
+      <a href="{% url 'hr:payroll_list' %}" class="nav-link {% if 'payroll' in request.resolver_match.url_name %}active{% endif %}"><span class="ico">▦</span> مسير الرواتب</a>
+    {% endif %}
+
+    {% if user|can:"production.view" %}
+      <div class="nav-group">الإنتاج والخدمات</div>
+      <a href="{% url 'production:order_list' %}" class="nav-link {% if 'order' in request.resolver_match.url_name %}active{% endif %}"><span class="ico">⚙</span> أوامر الإنتاج</a>
+    {% endif %}
+
+    {% if user|can:"reports.view" %}
+      <div class="nav-group">التقارير</div>
+      <a href="{% url 'reports:hub' %}" class="nav-link {% if request.resolver_match.url_name == 'hub' %}active{% endif %}"><span class="ico">▥</span> مركز التقارير</a>
+      <a href="{% url 'reports:sales_report' %}" class="nav-link {% if request.resolver_match.url_name == 'sales_report' %}active{% endif %}"><span class="ico">↗</span> تقرير المبيعات</a>
+      <a href="{% url 'reports:purchases_report' %}" class="nav-link {% if request.resolver_match.url_name == 'purchases_report' %}active{% endif %}"><span class="ico">↘</span> تقرير المشتريات</a>
+      <a href="{% url 'reports:stock_report' %}" class="nav-link {% if request.resolver_match.url_name == 'stock_report' %}active{% endif %}"><span class="ico">▢</span> تقييم المخزون</a>
+    {% endif %}
+
+    {% if user|can:"core.view" %}
+      <div class="nav-group">النواة والإدارة</div>
+      <a href="{% url 'core:user_list' %}" class="nav-link {% if 'user' in request.resolver_match.url_name %}active{% endif %}"><span class="ico">♜</span> المستخدمون</a>
+      <a href="{% url 'core:role_list' %}" class="nav-link {% if 'role' in request.resolver_match.url_name %}active{% endif %}"><span class="ico">⚿</span> الأدوار والصلاحيات</a>
+      <a href="{% url 'core:settings' %}" class="nav-link {% if request.resolver_match.url_name == 'settings' %}active{% endif %}"><span class="ico">⚙</span> إعدادات الشركة</a>
+      <a href="{% url 'core:audit' %}" class="nav-link {% if request.resolver_match.url_name == 'audit' %}active{% endif %}"><span class="ico">≡</span> سجل التدقيق</a>
+    {% endif %}
+  </nav>
+
+  <div class="sidebar-foot">
+    <div class="user-mini">
+      <span class="avatar">{{ user.display_name|first }}</span>
+      <span><strong>{{ user.display_name }}</strong><small>{{ user.role_label }}</small></span>
+    </div>
+    <a href="{% url 'core:logout' %}" class="logout-link">تسجيل الخروج</a>
+  </div>
+</aside>
+
+<main class="main">
+  <header class="topbar">
+    <div>
+      <h1>{% block page_title %}{{ page_title|default:"لوحة المتابعة" }}{% endblock %}</h1>
+      <div class="breadcrumb">{% block breadcrumb %}نظام إدارة موارد المؤسسة{% endblock %}</div>
+    </div>
+    <div class="top-actions">
+      <span class="today">{% now "l، j F Y" %}</span>
+      <a class="chip" href="{% url 'core:password_change' %}">{{ user.display_name }} · {{ user.role_label }}</a>
+    </div>
+  </header>
+
+  {% if messages %}
+    <div class="messages">
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="content">
+    {% block content %}{% endblock %}
+  </div>
+
+  <footer class="footer">
+    <span>{{ company.name|default:"نظام ERP" }} — نظام إدارة موارد المؤسسة</span>
+    <span>عملة النظام: {{ company.currency|default:"ر.س" }}</span>
+  </footer>
+</main>
+
+<script>
+  document.querySelectorAll('[data-confirm]').forEach(function (el) {
+    el.addEventListener('click', function (e) {
+      if (!confirm(el.getAttribute('data-confirm'))) e.preventDefault();
+    });
+  });
+  setTimeout(function () {
+    document.querySelectorAll('.messages .alert').forEach(function (a) { a.classList.add('fade-out'); });
+  }, 5000);
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

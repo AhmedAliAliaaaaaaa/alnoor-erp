@@ -1,0 +1,15 @@
+[project]
+name = "erp-alnoor"
+version = "1.0.0"
+description = "نظام ERP عربي متكامل مبني بـ Django"
+requires-python = ">=3.12"
+dependencies = ["Django==5.2.20", "psycopg[binary]>=3.2,<4"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+ignore = ["E501"]

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}{{ product.name }}{% endblock %}
+{% block page_title %}بطاقة الصنف{% endblock %}
+{% block breadcrumb %}المخزون / المنتجات / بطاقة الصنف{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <h2>{{ product.name }}</h2>
+      <div class="detail-meta ltr">{{ product.sku }} · {{ product.category.name }} · {{ product.get_unit_display }}</div>
+    </div>
+    <div class="btn-row">
+      {% if user|can:"inventory.edit" %}<a class="btn btn-light" href="{% url 'inventory:product_edit' product.pk %}">تعديل</a>{% endif %}
+      <a class="btn btn-outline" href="{% url 'inventory:product_list' %}">رجوع</a>
+    </div>
+  </div>
+  <div class="panel-body">
+    <div class="grid grid-4">
+      <div class="stat"><div class="label">المخزون الكلي</div><div class="value">{{ product.stock_total|qty }}</div></div>
+      <div class="stat green"><div class="label">المتاح للبيع</div><div class="value">{% if available is None %}—{% else %}{{ available|qty }}{% endif %}</div></div>
+      <div class="stat amber"><div class="label">قيمة المخزون</div><div class="value">{{ product.stock_value|money }}</div><div class="hint">بسعر التكلفة</div></div>
+      <div class="stat red"><div class="label">الحد الأدنى</div><div class="value">{{ product.reorder_level|qty }}</div></div>
+    </div>
+    <div class="grid grid-2" style="margin-top:16px">
+      <div>
+        <h3 style="font-size:14px;margin-bottom:8px">الأرصدة حسب المستودع</h3>
+        <table class="table">
+          <thead><tr><th>المستودع</th><th class="num">الكمية</th><th class="num">القيمة</th></tr></thead>
+          <tbody>
+          {% for level in levels %}
+            <tr><td>{{ level.warehouse.name }}</td><td class="num">{{ level.quantity|qty }}</td><td class="num">{{ level.value|money }}</td></tr>
+          {% empty %}<tr><td colspan="3" class="empty">لا يوجد رصيد.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="kv" style="align-self:start">
+        <div class="row"><span>سعر التكلفة</span><strong>{{ product.cost_price|money }}</strong></div>
+        <div class="row"><span>سعر البيع</span><strong>{{ product.sale_price|money }}</strong></div>
+        <div class="row"><span>الفئة</span><span>{{ product.category.name }}</span></div>
+        <div class="row"><span>نوع الصنف</span><span>{% if product.is_service %}خدمة{% else %}مخزون{% endif %}</span></div>
+        <div class="row"><span>الحالة</span><span>{% if product.is_active %}نشط{% else %}موقوف{% endif %}</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><h2>سجل حركات الصنف</h2><span class="small muted">آخر 100 حركة — غير قابلة للتعديل أو الحذف</span></div>
+  <div class="panel-body tight table-wrap">
+    <table class="table">
+      <thead><tr><th>التاريخ</th><th>النوع</th><th>المستودع</th><th class="num">الكمية</th><th class="num">تكلفة الوحدة</th><th>البيان</th><th>المستند</th><th>المستخدم</th></tr></thead>
+      <tbody>
+      {% for m in movements %}
+        <tr>
+          <td class="small nowrap">{{ m.created_at|date:"Y-m-d H:i" }}</td>
+          <td><span class="badge {% if m.direction == 1 %}badge-success{% else %}badge-danger{% endif %}">{{ m.get_movement_type_display }}</span></td>
+          <td>{{ m.warehouse.name }}</td>
+          <td class="num">{{ m.direction|stringformat:"+d" }}{{ m.quantity|qty }}</td>
+          <td class="num">{{ m.unit_cost|money }}</td>
+          <td class="small">{{ m.reason|default:"—" }}</td>
+          <td class="ltr small">{{ m.source_number|default:"—" }}</td>
+          <td class="small">{{ m.created_by.display_name|default:"—" }}</td>
+        </tr>
+      {% empty %}<tr><td colspan="8" class="empty">لا توجد حركات بعد.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

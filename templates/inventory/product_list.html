@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}المنتجات{% endblock %}
+{% block page_title %}المنتجات{% endblock %}
+{% block breadcrumb %}المخزون / المنتجات{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <form method="get" class="toolbar" style="margin:0;flex:1">
+    <input type="text" name="q" value="{{ q }}" placeholder="بحث بالاسم أو الرمز..." class="search">
+    <select name="category">
+      <option value="">كل الفئات</option>
+      {% for c in categories %}<option value="{{ c.pk }}" {% if category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select>
+    <select name="status">
+      <option value="">الكل</option>
+      <option value="active" {% if status == "active" %}selected{% endif %}>نشط</option>
+      <option value="inactive" {% if status == "inactive" %}selected{% endif %}>موقوف</option>
+    </select>
+    <button class="btn btn-light">تصفية</button>
+  </form>
+  {% if user|can:"inventory.create" %}<a class="btn btn-primary" href="{% url 'inventory:product_create' %}">+ منتج جديد</a>{% endif %}
+  <a class="btn btn-outline" href="{% url 'inventory:category_list' %}">الفئات</a>
+  <a class="btn btn-outline" href="{% url 'inventory:warehouse_list' %}">المستودعات</a>
+</div>
+<div class="panel">
+  <div class="panel-body tight table-wrap">
+    <table class="table">
+      <thead><tr><th>الرمز</th><th>المنتج</th><th>الفئة</th><th>تكلفة</th><th>بيع</th><th>المخزون</th><th>الحد الأدنى</th><th>الحالة</th><th></th></tr></thead>
+      <tbody>
+      {% for p in page_obj %}
+        <tr>
+          <td class="ltr small">{{ p.sku }}</td>
+          <td><a href="{% url 'inventory:product_card' p.pk %}"><strong>{{ p.name }}</strong></a><div class="sub">{{ p.get_unit_display }}{% if p.is_service %} · خدمة{% endif %}</div></td>
+          <td class="small">{{ p.category.name }}</td>
+          <td class="num">{{ p.cost_price|money }}</td>
+          <td class="num">{{ p.sale_price|money }}</td>
+          <td class="num">{% if p.is_service %}—{% else %}
+            <strong class="{% if p.stock and p.stock < p.reorder_level %}text-danger{% endif %}">{{ p.stock|default:0|qty }}</strong>
+            {% if p.stock and p.stock < p.reorder_level %}<span class="badge badge-danger">منخفض</span>{% endif %}
+          {% endif %}</td>
+          <td class="num">{{ p.reorder_level|qty }}</td>
+          <td>{% if p.is_active %}<span class="badge badge-success">نشط</span>{% else %}<span class="badge badge-muted">موقوف</span>{% endif %}</td>
+          <td><div class="actions">
+            <a class="btn btn-sm btn-light" href="{% url 'inventory:product_card' p.pk %}">بطاقة الصنف</a>
+            {% if user|can:"inventory.edit" %}<a class="btn btn-sm btn-light" href="{% url 'inventory:product_edit' p.pk %}">تعديل</a>{% endif %}
+          </div></td>
+        </tr>
+      {% empty %}<tr><td colspan="9" class="empty">لا توجد منتجات. أضف منتجاً أو حمّل البيانات التجريبية.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

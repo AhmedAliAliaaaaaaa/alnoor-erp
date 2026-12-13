@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}{{ order.number }}{% endblock %}
+{% block page_title %}أمر إنتاج {{ order.number }}{% endblock %}
+{% block breadcrumb %}الإنتاج والخدمات / أوامر الإنتاج / {{ order.number }}{% endblock %}
+{% block content %}
+<div class="detail-head">
+  <div>
+    <div class="detail-title">{{ order.number }} <span class="badge badge-{{ order.status|status_badge }}">{{ order.status|status_label }}</span></div>
+    <div class="detail-meta">{{ order.product.name }} × {{ order.quantity|qty }} · {{ order.start_date }} · أنشأه {{ order.created_by.display_name|default:"—" }}</div>
+    {% if order.completed_at %}<div class="detail-meta">اكتمل في {{ order.completed_at|date:"Y-m-d H:i" }}</div>{% endif %}
+  </div>
+  <div class="btn-row">
+    {% if order.status == "planned" and user|can:"production.edit" %}
+      <form method="post" action="{% url 'production:order_start' order.pk %}">{% csrf_token %}<button class="btn btn-primary">بدء التنفيذ</button></form>
+    {% endif %}
+    {% if order.status == "in_progress" and user|can:"production.approve" %}
+      <form method="post" action="{% url 'production:order_complete' order.pk %}">{% csrf_token %}<button class="btn btn-success" data-confirm="إكمال الإنتاج واستهلاك المواد وإضافة المنتج النهائي؟">إكمال الإنتاج</button></form>
+    {% endif %}
+    {% if order.is_open and user|can:"production.approve" %}
+      <form method="post" action="{% url 'production:order_cancel' order.pk %}">{% csrf_token %}<button class="btn btn-danger" data-confirm="إلغاء أمر الإنتاج؟">إلغاء</button></form>
+    {% endif %}
+    {% if order.journal_entry %}<a class="btn btn-outline" href="{% url 'accounting:entry_detail' order.journal_entry.pk %}">القيد {{ order.journal_entry.number }}</a>{% endif %}
+    <a class="btn btn-light" href="{% url 'production:order_list' %}">رجوع</a>
+  </div>
+</div>
+{% if not order.bom %}
+  <div class="alert alert-warning">لا توجد قائمة مواد لهذا المنتج. أضف قائمة مواد قبل بدء التنفيذ. <a href="{% url 'production:bom_create' %}">إضافة قائمة مواد</a></div>
+{% endif %}
+<div class="grid grid-4" style="margin-bottom:16px">
+  <div class="stat"><div class="label">الكمية المطلوبة</div><div class="value">{{ order.quantity|qty }}</div></div>
+  <div class="stat green"><div class="label">تكلفة المواد</div><div class="value">{{ order.material_cost|money }}</div></div>
+  <div class="stat amber"><div class="label">إجمالي التكلفة</div><div class="value">{{ order.total_cost|money }}</div></div>
+  <div class="stat cyan"><div class="label">تكلفة الوحدة</div><div class="value">{{ order.unit_cost|money }}</div></div>
+</div>
+<div class="panel">
+  <div class="panel-head"><h2>المكوّنات المطلوبة</h2><span class="small muted">من مستودع {{ order.raw_warehouse.name }} إلى {{ order.finished_warehouse.name }}</span></div>
+  <div class="panel-body tight table-wrap">
+    <table class="table">
+      <thead><tr><th>المكوّن</th><th class="num">لكل وحدة</th><th class="num">المطلوب</th><th class="num">المتاح</th><th class="num">النقص</th></tr></thead>
+      <tbody>
+      {% for row in rows %}
+        <tr>
+          <td><strong>{{ row.component.name }}</strong><div class="sub ltr">{{ row.component.sku }}</div></td>
+          <td class="num">{{ row.per_unit|qty }}</td>
+          <td class="num">{{ row.required|qty }}</td>
+          <td class="num">{{ row.available|qty }}</td>
+          <td class="num">{% if row.shortage > 0 %}<span class="badge badge-danger">{{ row.shortage|qty }}</span>{% else %}—{% endif %}</td>
+        </tr>
+      {% empty %}<tr><td colspan="5" class="empty">لا توجد مكوّنات (لا توجد قائمة مواد).</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% if order.bom %}
+<div class="panel">
+  <div class="panel-head"><h2>قائمة المواد</h2><span class="small muted">تكلفة العمل للوحدة {{ order.bom.labor_cost_per_unit|money }} · غير مباشرة {{ order.bom.overhead_cost_per_unit|money }}</span></div>
+  <div class="panel-body">
+    <div class="totals">
+      <div class="row"><span>تكلفة المواد</span><strong>{{ order.material_cost|money }}</strong></div>
+      <div class="row"><span>تكلفة العمل المباشر</span><strong>{{ order.labor_cost|money }}</strong></div>
+      <div class="row"><span>التكاليف غير المباشرة</span><strong>{{ order.overhead_cost|money }}</strong></div>
+      <div class="row grand"><span>إجمالي التكلفة</span><strong>{{ order.total_cost|money }} {{ company.currency }}</strong></div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

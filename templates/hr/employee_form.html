@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block breadcrumb %}الموارد البشرية / الموظفون / {{ title }}{% endblock %}
+{% block content %}
+<div class="panel" style="max-width:980px">
+  <div class="panel-head"><h2>{{ title }}</h2></div>
+  <form method="post" class="panel-body">
+    {% csrf_token %}
+    <div class="form-grid">{% include "partials/form_fields.html" %}</div>
+    <p class="help">الراتب الأساسي والبدلات تُستخدم في توليد مسير الرواتب. يُحسب خصم الإجازات غير المدفوعة على أساس الراتب الأساسي ÷ 30.</p>
+    <div class="form-actions"><button class="btn btn-primary">حفظ الموظف</button><a class="btn btn-light" href="{% url 'hr:employee_list' %}">إلغاء</a></div>
+  </form>
+</div>
+{% endblock %}

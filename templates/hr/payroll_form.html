@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}توليد مسير رواتب{% endblock %}
+{% block page_title %}توليد مسير رواتب{% endblock %}
+{% block breadcrumb %}الموارد البشرية / مسيرات الرواتب / جديد{% endblock %}
+{% block content %}
+<div class="panel" style="max-width:760px">
+  <div class="panel-head"><h2>فترة المسير</h2></div>
+  <form method="post" class="panel-body">
+    {% csrf_token %}
+    <div class="form-grid">{% include "partials/form_fields.html" %}</div>
+    <p class="help">يُولد المسير لجميع الموظفين على رأس العمل (والذين في إجازة) بحالة مسودة. بعد التوليد يمكن مراجعته ثم إرساله للاعتماد ثم ترحيل القيد.</p>
+    <div class="form-actions"><button class="btn btn-primary">توليد المسير</button><a class="btn btn-light" href="{% url 'hr:payroll_list' %}">إلغاء</a></div>
+  </form>
+</div>
+{% endblock %}

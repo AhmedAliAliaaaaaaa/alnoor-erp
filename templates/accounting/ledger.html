@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}دفتر الأستاذ{% endblock %}
+{% block page_title %}دفتر الأستاذ{% endblock %}
+{% block breadcrumb %}المحاسبة / دفتر الأستاذ{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <form method="get" class="toolbar" style="margin:0;flex:1">
+    <select name="account" required>
+      <option value="">— اختر الحساب —</option>
+      {% for a in accounts %}<option value="{{ a.pk }}" {% if account and account.pk == a.pk %}selected{% endif %}>{{ a.code }} — {{ a.name }}</option>{% endfor %}
+    </select>
+    <input type="date" name="from" value="{{ date_from }}" title="من تاريخ">
+    <input type="date" name="to" value="{{ date_to }}" title="إلى تاريخ">
+    <button class="btn btn-light">عرض</button>
+  </form>
+  <a class="btn btn-outline" href="{% url 'accounting:trial_balance' %}">ميزان المراجعة</a>
+</div>
+{% if account %}
+<div class="grid grid-3" style="margin-bottom:16px">
+  <div class="stat"><div class="label">الحساب</div><div class="value" style="font-size:18px">{{ account.code }} — {{ account.name }}</div><div class="hint">{{ account.get_account_type_display }}</div></div>
+  <div class="stat amber"><div class="label">الرصيد الافتتاحي</div><div class="value">{{ opening|money }}</div></div>
+  <div class="stat {% if running >= 0 %}green{% else %}red{% endif %}"><div class="label">الرصيد الختامي</div><div class="value">{{ running|money }}</div></div>
+</div>
+<div class="panel">
+  <div class="panel-head"><h2>حركات الحساب</h2><span class="small muted">مرحّلة فقط</span></div>
+  <div class="panel-body tight table-wrap">
+    <table class="table">
+      <thead><tr><th>التاريخ</th><th>القيد</th><th>البيان</th><th>المستند</th><th class="num">مدين</th><th class="num">دائن</th><th class="num">الرصيد</th></tr></thead>
+      <tbody>
+      <tr class="muted"><td colspan="6">الرصيد الافتتاحي</td><td class="num">{{ opening|money }}</td></tr>
+      {% for row in lines %}
+        <tr>
+          <td class="small">{{ row.line.entry.date }}</td>
+          <td><a class="ltr" href="{% url 'accounting:entry_detail' row.line.entry.pk %}">{{ row.line.entry.number }}</a></td>
+          <td class="small">{{ row.line.description|default:row.line.entry.description }}</td>
+          <td class="ltr small">{{ row.line.entry.reference_number|default:"—" }}</td>
+          <td class="num">{{ row.line.debit|money }}</td>
+          <td class="num">{{ row.line.credit|money }}</td>
+          <td class="num"><strong>{{ row.balance|money }}</strong></td>
+        </tr>
+      {% empty %}<tr><td colspan="7" class="empty">لا توجد حركات في هذه الفترة.</td></tr>{% endfor %}
+      </tbody>
+      <tfoot><tr><td colspan="6">الرصيد الختامي</td><td class="num">{{ running|money }}</td></tr></tfoot>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="panel"><div class="panel-body empty">اختر حساباً لعرض دفتر الأستاذ الخاص به.</div></div>
+{% endif %}
+{% endblock %}

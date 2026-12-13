@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}الموردون{% endblock %}
+{% block page_title %}الموردون{% endblock %}
+{% block breadcrumb %}المشتريات / الموردون{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <form method="get" class="toolbar" style="margin:0;flex:1">
+    <input type="text" name="q" value="{{ q }}" placeholder="بحث بالاسم أو الهاتف..." class="search">
+    <select name="status"><option value="">الكل</option><option value="active" {% if status == "active" %}selected{% endif %}>نشط</option><option value="inactive" {% if status == "inactive" %}selected{% endif %}>موقوف</option></select>
+    <button class="btn btn-light">تصفية</button>
+  </form>
+  {% if user|can:"purchases.create" %}<a class="btn btn-primary" href="{% url 'purchases:supplier_create' %}">+ مورد جديد</a>{% endif %}
+</div>
+<div class="panel">
+  <div class="panel-body tight table-wrap">
+    <table class="table">
+      <thead><tr><th>المورد</th><th>المسؤول</th><th>الهاتف</th><th>شروط الدفع</th><th class="num">المستحق</th><th>المنتجات</th><th>الحالة</th><th></th></tr></thead>
+      <tbody>
+      {% for s in page_obj %}
+        <tr>
+          <td><a href="{% url 'purchases:supplier_detail' s.pk %}"><strong>{{ s.name }}</strong></a><div class="sub">{{ s.email }}</div></td>
+          <td class="small">{{ s.contact_person|default:"—" }}</td>
+          <td class="ltr small">{{ s.phone|default:"—" }}</td>
+          <td>{{ s.payment_terms_days }} يوم</td>
+          <td class="num">{{ s.open_balance|money }}</td>
+          <td>{{ s.products.count }}</td>
+          <td>{% if s.is_active %}<span class="badge badge-success">نشط</span>{% else %}<span class="badge badge-muted">موقوف</span>{% endif %}</td>
+          <td><div class="actions">
+            <a class="btn btn-sm btn-light" href="{% url 'purchases:supplier_detail' s.pk %}">تفاصيل</a>
+            {% if user|can:"purchases.edit" %}<a class="btn btn-sm btn-light" href="{% url 'purchases:supplier_edit' s.pk %}">تعديل</a>{% endif %}
+          </div></td>
+        </tr>
+      {% empty %}<tr><td colspan="8" class="empty">لا يوجد موردون.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

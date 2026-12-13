@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}{{ order.number }}{% endblock %}
+{% block page_title %}أمر شراء {{ order.number }}{% endblock %}
+{% block breadcrumb %}المشتريات / أوامر الشراء / {{ order.number }}{% endblock %}
+{% block content %}
+<div class="detail-head">
+  <div>
+    <div class="detail-title">{{ order.number }} <span class="badge badge-{{ order.status|status_badge }}">{{ order.status|status_label }}</span>
+      {% if order.requires_approval %}<span class="badge badge-warning">يتطلب اعتماد</span>{% endif %}</div>
+    <div class="detail-meta">{{ order.supplier.name }} · {{ order.date }} · أنشأه {{ order.created_by.display_name|default:"—" }}</div>
+    {% if order.approved_by %}<div class="detail-meta">اعتمده {{ order.approved_by.display_name }} في {{ order.approved_at|date:"Y-m-d H:i" }}</div>{% endif %}
+  </div>
+  <div class="btn-row">
+    {% if order.status == "draft" and user|can:"purchases.edit" %}
+      <form method="post" action="{% url 'purchases:po_submit' order.pk %}">{% csrf_token %}<button class="btn btn-primary">إرسال / اعتماد</button></form>
+    {% endif %}
+    {% if order.status == "pending" and user|can:"purchases.approve" %}
+      {% if order.created_by_id == user.pk %}
+        <span class="badge badge-warning">لا يعتمد المنشئ أمره بنفسه</span>
+      {% else %}
+        <form method="post" action="{% url 'purchases:po_approve' order.pk %}">{% csrf_token %}<button class="btn btn-success">اعتماد الأمر</button></form>
+      {% endif %}
+    {% endif %}
+    {% if order.status == "approved" or order.status == "sent" or order.status == "partially_received" or order.status == "partial" %}
+      {% if user|can:"purchases.edit" or user|can:"inventory.edit" %}
+        <a class="btn btn-primary" href="{% url 'purchases:po_receive' order.pk %}">استلام بضاعة</a>
+      {% endif %}
+    {% endif %}
+    {% if can_bill and user|can:"purchases.create" %}
+      <form method="post" action="{% url 'purchases:po_bill' order.pk %}">{% csrf_token %}<button class="btn btn-success">إصدار فاتورة مورد من المستلم</button></form>
+    {% endif %}
+    {% if order.status != "cancelled" and order.status != "received" and user|can:"purchases.approve" %}
+      <form method="post" action="{% url 'purchases:po_cancel' order.pk %}">{% csrf_token %}<button class="btn btn-danger" data-confirm="إلغاء أمر الشراء؟">إلغاء</button></form>
+    {% endif %}
+    <a class="btn btn-outline" href="{% url 'purchases:po_list' %}">رجوع</a>
+  </div>
+</div>
+
+<div class="grid grid-4" style="margin-bottom:16px">
+  <div class="stat"><div class="label">إجمالي الأمر</div><div class="value">{{ order.total|money }}</div><div class="hint">قبل الضريبة {{ order.subtotal|money }}</div></div>
+  <div class="stat green"><div class="label">المستلم</div><div class="value">{{ order.received_total|qty }}</div></div>
+  <div class="stat amber"><div class="label">المفوتر</div><div class="value">{{ order.billed_total|qty }}</div></div>
+  <div class="stat cyan"><div class="label">حد الاعتماد</div><div class="value">{{ company.po_approval_threshold|money }}</div></div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><h2>بنود الأمر</h2></div>
+  <div class="panel-body tight table-wrap">
+    <table class="table">
+      <thead><tr><th>المنتج</th><th class="num">الكمية</th><th class="num">المستلم</th><th class="num">المفوتر</th><th class="num">متبقي الاستلام</th><th class="num">السعر</th><th class="num">الضريبة</th><th class="num">الصافي</th></tr></thead>
+      <tbody>
+      {% for line in order.lines.all %}
+        <tr>
+          <td><strong>{{ line.product.name }}</strong><div class="sub ltr">{{ line.product.sku }}</div></td>
+          <td class="num">{{ line.quantity|qty }}</td>
+          <td class="num">{{ line.received_qty|qty }}</td>
+          <td class="num">{{ line.billed_qty|qty }}</td>
+          <td class="num">{{ line.remaining_receipt|qty }}</td>
+          <td class="num">{{ line.unit_price|money }}</td>
+          <td class="num">{{ line.tax_rate|pct }}</td>
+          <td class="num">{{ line.line_total|money }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+      <tfoot><tr><td colspan="7">الإجمالي</td><td class="num">{{ order.total|money }}</td></tr></tfoot>
+    </table>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="panel">
+    <div class="panel-head"><h2>محاضر الاستلام</h2></div>
+    <div class="panel-body tight table-wrap">
+      <table class="table">
+        <thead><tr><th>الرقم</th><th>التاريخ</th><th>المستودع</th><th class="num">الكمية</th><th>أنشأه</th></tr></thead>
+        <tbody>
+        {% for r in order.receipts.all %}
+          <tr><td class="ltr">{{ r.number }}</td><td class="small">{{ r.date }}</td><td>{{ r.warehouse.name }}</td><td class="num">{{ r.total_quantity|qty }}</td><td class="small">{{ r.created_by.display_name|default:"—" }}</td></tr>
+        {% empty %}<tr><td colspan="5" class="empty">لا توجد محاضر استلام.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>فواتير المورد</h2></div>
+    <div class="panel-body tight table-wrap">
+      <table class="table">
+        <thead><tr><th>الفاتورة</th><th>التاريخ</th><th>الاستحقاق</th><th class="num">الإجمالي</th><th>الحالة</th></tr></thead>
+        <tbody>
+        {% for b in order.bills.all %}
+          <tr><td><a class="ltr" href="{% url 'purchases:bill_detail' b.pk %}">{{ b.number }}</a></td><td class="small">{{ b.date }}</td><td class="small">{{ b.due_date }}</td><td class="num">{{ b.total|money }}</td><td><span class="badge badge-{{ b.status|status_badge }}">{{ b.status|status_label }}</span></td></tr>
+        {% empty %}<tr><td colspan="5" class="empty">لا توجد فواتير.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

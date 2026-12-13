@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}تقرير المبيعات{% endblock %}
+{% block page_title %}تقرير المبيعات{% endblock %}
+{% block breadcrumb %}التقارير / المبيعات{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <form method="get" class="toolbar" style="margin:0;flex:1">
+    <label class="check">من <input type="date" name="from" value="{{ date_from|date:'Y-m-d' }}"></label>
+    <label class="check">إلى <input type="date" name="to" value="{{ date_to|date:'Y-m-d' }}"></label>
+    <button class="btn btn-light">عرض</button>
+  </form>
+  <a class="btn btn-outline" href="?from={{ date_from|date:'Y-m-d' }}&to={{ date_to|date:'Y-m-d' }}&export=csv">تصدير CSV</a>
+</div>
+<div class="grid grid-4" style="margin-bottom:16px">
+  <div class="stat"><div class="label">عدد الفواتير</div><div class="value">{{ data.count }}</div></div>
+  <div class="stat green"><div class="label">قبل الضريبة</div><div class="value">{{ data.subtotal|money }}</div></div>
+  <div class="stat amber"><div class="label">الضريبة</div><div class="value">{{ data.tax|money }}</div></div>
+  <div class="stat cyan"><div class="label">الإجمالي</div><div class="value">{{ data.total|money }}</div></div>
+</div>
+<div class="grid grid-2">
+  <div class="panel">
+    <div class="panel-head"><h2>المبيعات حسب العميل</h2></div>
+    <div class="panel-body tight table-wrap">
+      <table class="table">
+        <thead><tr><th>العميل</th><th class="num">الإجمالي</th></tr></thead>
+        <tbody>
+        {% for row in data.by_customer %}<tr><td>{{ row.customer__name }}</td><td class="num">{{ row.total|money }}</td></tr>
+        {% empty %}<tr><td colspan="2" class="empty">لا توجد مبيعات.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>المبيعات حسب المنتج</h2></div>
+    <div class="panel-body tight table-wrap">
+      <table class="table">
+        <thead><tr><th>المنتج</th><th class="num">الكمية</th><th class="num">الإجمالي</th></tr></thead>
+        <tbody>
+        {% for row in data.by_product %}<tr><td>{{ row.product__name }}</td><td class="num">{{ row.quantity|qty }}</td><td class="num">{{ row.total|money }}</td></tr>
+        {% empty %}<tr><td colspan="3" class="empty">لا توجد بنود مبيعات.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<div class="panel">
+  <div class="panel-head"><h2>الفواتير</h2></div>
+  <div class="panel-body tight table-wrap">
+    <table class="table">
+      <thead><tr><th>الفاتورة</th><th>العميل</th><th>التاريخ</th><th class="num">قبل الضريبة</th><th class="num">الضريبة</th><th class="num">الإجمالي</th><th class="num">المدفوع</th><th>الحالة</th></tr></thead>
+      <tbody>
+      {% for inv in data.invoices %}
+        <tr><td><a class="ltr" href="{% url 'sales:invoice_detail' inv.pk %}">{{ inv.number }}</a></td><td>{{ inv.customer.name }}</td><td class="small">{{ inv.date }}</td><td class="num">{{ inv.subtotal|money }}</td><td class="num">{{ inv.tax|money }}</td><td class="num">{{ inv.total|money }}</td><td class="num">{{ inv.paid_amount|money }}</td><td><span class="badge badge-{{ inv.status|status_badge }}">{{ inv.status|status_label }}</span></td></tr>
+      {% empty %}<tr><td colspan="8" class="empty">لا توجد فواتير في الفترة.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

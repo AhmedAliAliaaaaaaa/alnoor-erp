@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block breadcrumb %}المحاسبة / دليل الحسابات / {{ title }}{% endblock %}
+{% block content %}
+<div class="panel" style="max-width:720px">
+  <div class="panel-head"><h2>{{ title }}</h2></div>
+  <form method="post" class="panel-body">
+    {% csrf_token %}
+    <div class="form-grid">{% include "partials/form_fields.html" %}</div>
+    <div class="form-actions"><button class="btn btn-primary">حفظ الحساب</button><a class="btn btn-light" href="{% url 'accounting:account_list' %}">إلغاء</a></div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}قائمة مواد جديدة{% endblock %}
+{% block page_title %}قائمة مواد جديدة{% endblock %}
+{% block breadcrumb %}الإنتاج والخدمات / قوائم المواد / جديد{% endblock %}
+{% block content %}
+<form method="post">
+  {% csrf_token %}
+  <div class="panel">
+    <div class="panel-head"><h2>المنتج والتكاليف</h2></div>
+    <div class="panel-body"><div class="form-grid">{% include "partials/form_fields.html" %}</div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>المكوّنات</h2><button type="button" class="btn btn-light btn-sm" onclick="addLine()">+ إضافة مكوّن</button></div>
+    <div class="panel-body tight table-wrap">
+      <table class="table" id="linesTable">
+        <thead><tr><th style="min-width:260px">المكوّن</th><th style="width:180px">الكمية لكل وحدة</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="form-actions" style="border:none"><button class="btn btn-primary">حفظ قائمة المواد</button><a class="btn btn-light" href="{% url 'production:bom_list' %}">إلغاء</a></div>
+</form>
+<template id="lineTemplate">
+  <tr>
+    <td><select name="component_id"><option value="">— اختر مكوّناً —</option>{% for product in products %}<option value="{{ product.pk }}">{{ product.name }} ({{ product.sku }})</option>{% endfor %}</select></td>
+    <td><input type="number" name="quantity" value="1" min="0.0001" step="0.0001"></td>
+    <td><button type="button" class="btn btn-sm btn-outline" onclick="this.closest('tr').remove()">×</button></td>
+  </tr>
+</template>
+{% endblock %}
+{% block scripts %}
+<script>
+  const tbody = document.querySelector('#linesTable tbody');
+  const template = document.getElementById('lineTemplate');
+  function addLine() { tbody.appendChild(template.content.cloneNode(true)); }
+  addLine();
+</script>
+{% endblock %}

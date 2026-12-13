@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}العملاء{% endblock %}
+{% block page_title %}العملاء{% endblock %}
+{% block breadcrumb %}المبيعات / العملاء{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <form method="get" class="toolbar" style="margin:0;flex:1">
+    <input type="text" name="q" value="{{ q }}" placeholder="بحث بالاسم أو الهاتف..." class="search">
+    <select name="status">
+      <option value="">الكل</option>
+      <option value="active" {% if status == "active" %}selected{% endif %}>نشط</option>
+      <option value="inactive" {% if status == "inactive" %}selected{% endif %}>موقوف</option>
+    </select>
+    <button class="btn btn-light">تصفية</button>
+  </form>
+  {% if user|can:"sales.create" %}<a class="btn btn-primary" href="{% url 'sales:customer_create' %}">+ عميل جديد</a>{% endif %}
+</div>
+<div class="panel">
+  <div class="panel-body tight table-wrap">
+    <table class="table">
+      <thead><tr><th>العميل</th><th>المسؤول</th><th>الهاتف</th><th>شروط الدفع</th><th class="num">حد الائتمان</th><th class="num">المستحق</th><th>الحالة</th><th></th></tr></thead>
+      <tbody>
+      {% for c in page_obj %}
+        <tr>
+          <td><a href="{% url 'sales:customer_detail' c.pk %}"><strong>{{ c.name }}</strong></a><div class="sub">{{ c.email }}</div></td>
+          <td class="small">{{ c.contact_person|default:"—" }}</td>
+          <td class="ltr small">{{ c.phone|default:"—" }}</td>
+          <td>{{ c.payment_terms_days }} يوم</td>
+          <td class="num">{{ c.credit_limit|money }}</td>
+          <td class="num"><strong>{{ c.open_balance|money }}</strong></td>
+          <td>{% if c.is_active %}<span class="badge badge-success">نشط</span>{% else %}<span class="badge badge-muted">موقوف</span>{% endif %}</td>
+          <td><div class="actions">
+            <a class="btn btn-sm btn-light" href="{% url 'sales:customer_detail' c.pk %}">كشف الحساب</a>
+            {% if user|can:"sales.edit" %}<a class="btn btn-sm btn-light" href="{% url 'sales:customer_edit' c.pk %}">تعديل</a>{% endif %}
+          </div></td>
+        </tr>
+      {% empty %}<tr><td colspan="8" class="empty">لا يوجد عملاء.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

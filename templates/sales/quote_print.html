@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}عرض سعر {{ quote.number }}{% endblock %}
+{% block page_title %}طباعة عرض السعر{% endblock %}
+{% block breadcrumb %}المبيعات / عروض الأسعار / طباعة{% endblock %}
+{% block content %}
+<div class="btn-row no-print" style="margin-bottom:14px">
+  <button class="btn btn-primary" onclick="window.print()">طباعة</button>
+  <a class="btn btn-light" href="{% url 'sales:quote_detail' quote.pk %}">رجوع</a>
+</div>
+<div class="panel">
+  <div class="panel-body">
+    <div class="detail-head">
+      <div>
+        <div class="detail-title">{{ company.name }}</div>
+        <div class="detail-meta">{{ company.address }} · {{ company.phone }} · {{ company.email }}</div>
+      </div>
+      <div style="text-align:left">
+        <div class="detail-title">عرض سعر</div>
+        <div class="detail-meta ltr">{{ quote.number }}</div>
+        <div class="detail-meta">{{ quote.date }}</div>
+      </div>
+    </div>
+    <div class="kv" style="margin-bottom:16px">
+      <div class="row"><span>العميل</span><strong>{{ quote.customer.name }}</strong></div>
+      <div class="row"><span>الشخص المسؤول</span><span>{{ quote.customer.contact_person|default:"—" }}</span></div>
+      <div class="row"><span>الهاتف</span><span class="ltr">{{ quote.customer.phone|default:"—" }}</span></div>
+      <div class="row"><span>صالح حتى</span><span>{{ quote.valid_until|default:"—" }}</span></div>
+    </div>
+    <table class="table">
+      <thead><tr><th>#</th><th>المنتج</th><th class="num">الكمية</th><th class="num">السعر</th><th class="num">الخصم</th><th class="num">الضريبة</th><th class="num">الصافي</th></tr></thead>
+      <tbody>
+      {% for line in quote.lines.all %}
+        <tr><td>{{ forloop.counter }}</td><td>{{ line.product.name }}</td><td class="num">{{ line.quantity|qty }}</td><td class="num">{{ line.unit_price|money }}</td><td class="num">{{ line.discount|money }}</td><td class="num">{{ line.tax_rate|pct }}</td><td class="num">{{ line.line_total|money }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div class="totals">
+      <div class="row"><span>قبل الضريبة</span><strong>{{ quote.subtotal|money }}</strong></div>
+      <div class="row"><span>الضريبة</span><strong>{{ quote.tax|money }}</strong></div>
+      <div class="row grand"><span>الإجمالي</span><strong>{{ quote.total|money }} {{ company.currency }}</strong></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:50px">
+      <div>توقيع العميل: ____________________</div>
+      <div>توقيع الشركة: ____________________</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

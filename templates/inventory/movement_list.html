@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}حركات المخزون{% endblock %}
+{% block page_title %}حركات المخزون{% endblock %}
+{% block breadcrumb %}المخزون / الحركات{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <form method="get" class="toolbar" style="margin:0;flex:1">
+    <input type="text" name="q" value="{{ q }}" placeholder="بحث بالمنتج أو رقم المستند..." class="search">
+    <select name="type">
+      <option value="">كل الأنواع</option>
+      {% for value, label in types %}<option value="{{ value }}" {% if movement_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <select name="warehouse">
+      <option value="">كل المستودعات</option>
+      {% for w in warehouses %}<option value="{{ w.pk }}" {% if warehouse == w.pk|stringformat:"s" %}selected{% endif %}>{{ w.name }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-light">تصفية</button>
+  </form>
+  {% if user|can:"inventory.create" %}<a class="btn btn-light" href="{% url 'inventory:transfer_create' %}">+ تحويل</a>{% endif %}
+  {% if user|can:"inventory.approve" %}<a class="btn btn-light" href="{% url 'inventory:adjustment_create' %}">+ تسوية</a>{% endif %}
+</div>
+<div class="panel">
+  <div class="panel-head"><h2>سجل الحركات</h2><span class="small muted">الحركة غير قابلة للتعديل أو الحذف بعد الحفظ (INV-05)</span></div>
+  <div class="panel-body tight table-wrap">
+    <table class="table">
+      <thead><tr><th>التاريخ</th><th>النوع</th><th>المنتج</th><th>المستودع</th><th class="num">الكمية</th><th class="num">التكلفة</th><th>البيان</th><th>المستند المصدر</th><th>المستخدم</th></tr></thead>
+      <tbody>
+      {% for m in page_obj %}
+        <tr>
+          <td class="small nowrap">{{ m.created_at|date:"Y-m-d H:i" }}</td>
+          <td><span class="badge {% if m.direction == 1 %}badge-success{% else %}badge-danger{% endif %}">{{ m.get_movement_type_display }}</span></td>
+          <td><a href="{% url 'inventory:product_card' m.product.pk %}">{{ m.product.name }}</a></td>
+          <td>{{ m.warehouse.name }}</td>
+          <td class="num"><strong>{{ m.direction|stringformat:"+d" }}{{ m.quantity|qty }}</strong></td>
+          <td class="num">{{ m.total_cost|money }}</td>
+          <td class="small">{{ m.reason|default:"—" }}</td>
+          <td class="ltr small">{{ m.source_number|default:"—" }}</td>
+          <td class="small">{{ m.created_by.display_name|default:"—" }}</td>
+        </tr>
+      {% empty %}<tr><td colspan="9" class="empty">لا توجد حركات.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

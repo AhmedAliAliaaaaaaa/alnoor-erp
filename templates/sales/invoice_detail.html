@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}{{ invoice.number }}{% endblock %}
+{% block page_title %}فاتورة بيع {{ invoice.number }}{% endblock %}
+{% block breadcrumb %}المبيعات / الفواتير / {{ invoice.number }}{% endblock %}
+{% block content %}
+<div class="detail-head">
+  <div>
+    <div class="detail-title">{{ invoice.number }} <span class="badge badge-{{ invoice.status|status_badge }}">{{ invoice.status|status_label }}</span>{% if invoice.is_overdue %}<span class="badge badge-danger">متأخرة</span>{% endif %}</div>
+    <div class="detail-meta">{{ invoice.customer.name }} · {{ invoice.date }} · تستحق {{ invoice.due_date }}</div>
+  </div>
+  <div class="btn-row">
+    <a class="btn btn-outline" href="{% url 'sales:invoice_print' invoice.pk %}" target="_blank">طباعة</a>
+    {% if user|can:"accounting.create" %}
+      <a class="btn btn-success" href="{% url 'accounting:payment_create' %}?type=customer&party={{ invoice.customer.pk }}">تسجيل دفعة</a>
+    {% endif %}
+    {% if invoice.order %}<a class="btn btn-light" href="{% url 'sales:order_detail' invoice.order.pk %}">أمر البيع</a>{% endif %}
+  </div>
+</div>
+<div class="grid grid-4" style="margin-bottom:16px">
+  <div class="stat"><div class="label">إجمالي الفاتورة</div><div class="value">{{ invoice.total|money }}</div></div>
+  <div class="stat green"><div class="label">المدفوع</div><div class="value">{{ invoice.paid_amount|money }}</div></div>
+  <div class="stat red"><div class="label">المتبقي</div><div class="value">{{ invoice.amount_due|money }}</div></div>
+  <div class="stat amber"><div class="label">الاستحقاق</div><div class="value" style="font-size:16px">{{ invoice.due_date }}</div></div>
+</div>
+<div class="panel">
+  <div class="panel-head"><h2>بنود الفاتورة</h2>{% if invoice.journal_entry and user|can:"accounting.view" %}<a class="small" href="{% url 'accounting:entry_detail' invoice.journal_entry.pk %}">القيد {{ invoice.journal_entry.number }}</a>{% endif %}</div>
+  <div class="panel-body tight table-wrap">
+    <table class="table">
+      <thead><tr><th>#</th><th>المنتج</th><th class="num">الكمية</th><th class="num">السعر</th><th class="num">الضريبة</th><th class="num">الصافي</th></tr></thead>
+      <tbody>
+      {% for line in invoice.lines.all %}
+        <tr><td>{{ forloop.counter }}</td><td>{{ line.product.name }}</td><td class="num">{{ line.quantity|qty }}</td><td class="num">{{ line.unit_price|money }}</td><td class="num">{{ line.tax_rate|pct }}</td><td class="num">{{ line.line_total|money }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="panel-body">
+    <div class="totals">
+      <div class="row"><span>قبل الضريبة</span><strong>{{ invoice.subtotal|money }}</strong></div>
+      <div class="row"><span>الضريبة</span><strong>{{ invoice.tax|money }}</strong></div>
+      <div class="row grand"><span>الإجمالي</span><strong>{{ invoice.total|money }} {{ company.currency }}</strong></div>
+      <div class="row"><span>المدفوع</span><strong>{{ invoice.paid_amount|money }}</strong></div>
+      <div class="row"><span>المتبقي</span><strong>{{ invoice.amount_due|money }}</strong></div>
+    </div>
+  </div>
+</div>
+<div class="panel">
+  <div class="panel-head"><h2>الدفعات المخصصة للفاتورة</h2></div>
+  <div class="panel-body tight table-wrap">
+    <table class="table">
+      <thead><tr><th>الدفعة</th><th>التاريخ</th><th>الطريقة</th><th class="num">المبلغ المخصص</th></tr></thead>
+      <tbody>
+      {% for a in allocations %}
+        <tr><td class="ltr">{{ a.payment.number }}</td><td class="small">{{ a.payment.date }}</td><td>{{ a.payment.get_method_display }}</td><td class="num">{{ a.amount|money }}</td></tr>
+      {% empty %}<tr><td colspan="4" class="empty">لا توجد دفعات بعد.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

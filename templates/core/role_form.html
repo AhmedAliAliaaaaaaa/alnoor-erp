@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block breadcrumb %}النواة والإدارة / الأدوار / {{ title }}{% endblock %}
+{% block content %}
+<form method="post">
+  {% csrf_token %}
+  <div class="grid grid-2">
+    <div class="panel">
+      <div class="panel-head"><h2>بيانات الدور</h2></div>
+      <div class="panel-body">
+        {% include "partials/form_fields.html" %}
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>مصفوفة الصلاحيات</h2><span class="small muted">صلاحيات فعلية يفرضها الكود</span></div>
+      <div class="panel-body tight table-wrap">
+        <table class="table">
+          <thead><tr><th>الوحدة</th>
+            {% for action, label in actions %}<th>{{ label }}</th>{% endfor %}
+          </tr></thead>
+          <tbody>
+          {% for row in matrix %}
+            <tr>
+              <td><strong>{{ row.label }}</strong></td>
+              {% for cell in row.cells %}
+                <td><label class="check"><input type="checkbox" name="perm" value="{{ cell.code }}" {% if cell.checked %}checked{% endif %}></label></td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="panel-foot small muted">ملاحظة: مدير النظام الأعلى (superuser) يملك كل الصلاحيات دائماً.</div>
+    </div>
+  </div>
+  <div class="form-actions" style="border:none">
+    <button class="btn btn-primary" type="submit">حفظ الدور والصلاحيات</button>
+    <a class="btn btn-light" href="{% url 'core:role_list' %}">رجوع</a>
+  </div>
+</form>
+{% endblock %}

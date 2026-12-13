@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}مسيرات الرواتب{% endblock %}
+{% block page_title %}مسيرات الرواتب{% endblock %}
+{% block breadcrumb %}الموارد البشرية / مسيرات الرواتب{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <form method="get" class="toolbar" style="margin:0;flex:1">
+    <select name="status"><option value="">كل الحالات</option>{% for value, label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    <button class="btn btn-light">تصفية</button>
+  </form>
+  {% if user|can:"hr.create" %}<a class="btn btn-primary" href="{% url 'hr:payroll_create' %}">+ توليد مسير رواتب</a>{% endif %}
+</div>
+<div class="panel">
+  <div class="panel-body tight table-wrap">
+    <table class="table">
+      <thead><tr><th>الرقم</th><th>الفترة</th><th class="num">الموظفون</th><th class="num">الاستحقاقات</th><th class="num">الاستقطاعات</th><th class="num">الصافي</th><th>الحالة</th><th></th></tr></thead>
+      <tbody>
+      {% for p in page_obj %}
+        <tr>
+          <td><a class="ltr" href="{% url 'hr:payroll_detail' p.pk %}"><strong>{{ p.number }}</strong></a></td>
+          <td class="small">{{ p.period_start }} → {{ p.period_end }}</td>
+          <td class="num">{{ p.employees_count }}</td>
+          <td class="num">{{ p.total_gross|money }}</td>
+          <td class="num">{{ p.total_deductions|money }}</td>
+          <td class="num"><strong>{{ p.total_net|money }}</strong></td>
+          <td><span class="badge badge-{{ p.status|status_badge }}">{{ p.status|status_label }}</span></td>
+          <td><a class="btn btn-sm btn-light" href="{% url 'hr:payroll_detail' p.pk %}">عرض</a></td>
+        </tr>
+      {% empty %}<tr><td colspan="8" class="empty">لا توجد مسيرات رواتب. ابدأ بتوليد مسير للفترة الحالية.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

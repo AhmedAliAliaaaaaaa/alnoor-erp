@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}أمر إنتاج جديد{% endblock %}
+{% block page_title %}أمر إنتاج جديد{% endblock %}
+{% block breadcrumb %}الإنتاج والخدمات / أوامر الإنتاج / جديد{% endblock %}
+{% block content %}
+<div class="panel" style="max-width:860px">
+  <div class="panel-head"><h2>بيانات أمر الإنتاج</h2><span class="small muted">يتطلب قائمة مواد للمنتج لبدء التنفيذ</span></div>
+  <form method="post" class="panel-body">
+    {% csrf_token %}
+    <div class="form-grid">{% include "partials/form_fields.html" %}</div>
+    <p class="help">عند البدء يتحقق النظام من توفر المواد الخام في مستودع المواد. عند الإكمال تُستهلك المواد ويُضاف المنتج النهائي للمخزون مع ترحيل قيد التكلفة.</p>
+    <div class="form-actions"><button class="btn btn-primary">إنشاء أمر الإنتاج</button><a class="btn btn-light" href="{% url 'production:order_list' %}">إلغاء</a></div>
+  </form>
+</div>
+{% endblock %}

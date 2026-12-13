@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}قوائم المواد{% endblock %}
+{% block page_title %}قوائم المواد (BOM){% endblock %}
+{% block breadcrumb %}الإنتاج والخدمات / قوائم المواد{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <span class="muted">قائمة المواد تحدد مكوّنات كل وحدة من المنتج النهائي وتكاليف العمل والتكاليف غير المباشرة.</span>
+  {% if user|can:"production.create" %}<a class="btn btn-primary" href="{% url 'production:bom_create' %}">+ قائمة مواد</a>{% endif %}
+</div>
+<div class="grid grid-2">
+{% for bom in boms %}
+  <div class="panel">
+    <div class="panel-head"><h2>{{ bom.product.name }}</h2><span class="badge badge-info">تكلفة الوحدة {{ bom.total_cost_per_unit|money }}</span></div>
+    <div class="panel-body tight table-wrap">
+      <table class="table">
+        <thead><tr><th>المكوّن</th><th class="num">الكمية لكل وحدة</th><th class="num">تكلفة المكوّن</th></tr></thead>
+        <tbody>
+        {% for line in bom.lines.all %}
+          <tr><td>{{ line.component.name }}</td><td class="num">{{ line.quantity|qty }}</td><td class="num">{{ line.component.cost_price|money }}</td></tr>
+        {% empty %}<tr><td colspan="3" class="empty">لا توجد مكوّنات.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="panel-foot small muted">مواد {{ bom.material_cost_per_unit|money }} · عمل {{ bom.labor_cost_per_unit|money }} · غير مباشرة {{ bom.overhead_cost_per_unit|money }}</div>
+  </div>
+{% empty %}
+  <div class="panel"><div class="panel-body empty">لا توجد قوائم مواد. أضف قائمة مواد لمنتج نهائي لتتمكن من تنفيذ أوامر الإنتاج.</div></div>
+{% endfor %}
+</div>
+{% endblock %}

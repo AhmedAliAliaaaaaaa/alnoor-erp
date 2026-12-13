@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}{{ entry.number }}{% endblock %}
+{% block page_title %}قيد يومية {{ entry.number }}{% endblock %}
+{% block breadcrumb %}المحاسبة / القيود / {{ entry.number }}{% endblock %}
+{% block content %}
+<div class="detail-head">
+  <div>
+    <div class="detail-title">{{ entry.number }} <span class="badge badge-{{ entry.status|status_badge }}">{{ entry.status|status_label }}</span></div>
+    <div class="detail-meta">{{ entry.date }} · {{ entry.description }}</div>
+    {% if entry.reference_number %}<div class="detail-meta ltr">مرجع: {{ entry.reference_number }}</div>{% endif %}
+  </div>
+  <div class="btn-row">
+    {% if entry.status == "posted" and user|can:"accounting.create" %}
+      <form method="post" action="{% url 'accounting:entry_reverse' entry.pk %}">{% csrf_token %}<button class="btn btn-warning" data-confirm="عكس القيد بإنشاء قيد جديد؟ لا يمكن تعديل القيد المرحّل.">عكس القيد</button></form>
+    {% endif %}
+    <a class="btn btn-outline" href="{% url 'accounting:entry_list' %}">رجوع</a>
+  </div>
+</div>
+<div class="panel">
+  <div class="panel-head"><h2>بنود القيد</h2>{% if entry.reversal_entry %}<a class="small" href="{% url 'accounting:entry_detail' entry.reversal_entry.pk %}">القيد العكسي {{ entry.reversal_entry.number }}</a>{% endif %}</div>
+  <div class="panel-body tight table-wrap">
+    <table class="table">
+      <thead><tr><th>الحساب</th><th>البيان</th><th class="num">مدين</th><th class="num">دائن</th></tr></thead>
+      <tbody>
+      {% for line in entry.lines.all %}
+        <tr><td><strong>{{ line.account.code }}</strong> — {{ line.account.name }}</td><td class="small">{{ line.description }}</td><td class="num">{{ line.debit|money }}</td><td class="num">{{ line.credit|money }}</td></tr>
+      {% endfor %}
+      </tbody>
+      <tfoot><tr><td colspan="2">الإجمالي</td><td class="num">{{ entry.total_debit|money }}</td><td class="num">{{ entry.total_credit|money }}</td></tr></tfoot>
+    </table>
+  </div>
+  <div class="panel-foot small muted">
+    أنشأه {{ entry.created_by.display_name|default:"—" }} في {{ entry.created_at|date:"Y-m-d H:i" }}
+    {% if entry.reversal_entry %} · تم عكس هذا القيد بالقيد {{ entry.reversal_entry.number }}{% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}فاتورة {{ invoice.number }}{% endblock %}
+{% block page_title %}طباعة الفاتورة{% endblock %}
+{% block breadcrumb %}المبيعات / الفواتير / طباعة{% endblock %}
+{% block content %}
+<div class="btn-row no-print" style="margin-bottom:14px">
+  <button class="btn btn-primary" onclick="window.print()">طباعة</button>
+  <a class="btn btn-light" href="{% url 'sales:invoice_detail' invoice.pk %}">رجوع</a>
+</div>
+<div class="panel">
+  <div class="panel-body">
+    <div class="detail-head">
+      <div>
+        <div class="detail-title">{{ company.name }}</div>
+        <div class="detail-meta">{{ company.address }}</div>
+        <div class="detail-meta">{{ company.phone }} · {{ company.email }}</div>
+      </div>
+      <div style="text-align:left">
+        <div class="detail-title">فاتورة بيع</div>
+        <div class="detail-meta ltr">{{ invoice.number }}</div>
+        <div class="detail-meta">التاريخ: {{ invoice.date }}</div>
+        <div class="detail-meta">الاستحقاق: {{ invoice.due_date }}</div>
+      </div>
+    </div>
+    <div class="kv" style="margin-bottom:16px">
+      <div class="row"><span>العميل</span><strong>{{ invoice.customer.name }}</strong></div>
+      <div class="row"><span>الشخص المسؤول</span><span>{{ invoice.customer.contact_person|default:"—" }}</span></div>
+      <div class="row"><span>الهاتف</span><span class="ltr">{{ invoice.customer.phone|default:"—" }}</span></div>
+      <div class="row"><span>العنوان</span><span>{{ invoice.customer.address|default:"—" }}</span></div>
+    </div>
+    <table class="table">
+      <thead><tr><th>#</th><th>المنتج</th><th class="num">الكمية</th><th class="num">السعر</th><th class="num">الضريبة</th><th class="num">الصافي</th></tr></thead>
+      <tbody>
+      {% for line in invoice.lines.all %}
+        <tr><td>{{ forloop.counter }}</td><td>{{ line.product.name }}<div class="sub">{{ line.description }}</div></td><td class="num">{{ line.quantity|qty }}</td><td class="num">{{ line.unit_price|money }}</td><td class="num">{{ line.tax_rate|pct }}</td><td class="num">{{ line.line_total|money }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div class="totals">
+      <div class="row"><span>قبل الضريبة</span><strong>{{ invoice.subtotal|money }}</strong></div>
+      <div class="row"><span>الضريبة</span><strong>{{ invoice.tax|money }}</strong></div>
+      <div class="row grand"><span>الإجمالي</span><strong>{{ invoice.total|money }} {{ company.currency }}</strong></div>
+      <div class="row"><span>المدفوع</span><strong>{{ invoice.paid_amount|money }}</strong></div>
+      <div class="row"><span>المتبقي</span><strong>{{ invoice.amount_due|money }}</strong></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:50px">
+      <div>توقيع العميل: ____________________</div>
+      <div>توقيع الشركة: ____________________</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

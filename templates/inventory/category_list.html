@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}فئات المنتجات{% endblock %}
+{% block page_title %}فئات المنتجات{% endblock %}
+{% block breadcrumb %}المخزون / الفئات{% endblock %}
+{% block content %}
+<div class="grid grid-2">
+  <div class="panel">
+    <div class="panel-head"><h2>الفئات</h2><a class="btn btn-sm btn-outline" href="{% url 'inventory:product_list' %}">المنتجات</a></div>
+    <div class="panel-body tight table-wrap">
+      <table class="table">
+        <thead><tr><th>الفئة</th><th>عدد المنتجات</th><th></th></tr></thead>
+        <tbody>
+        {% for c in categories %}
+          <tr><td><strong>{{ c.name }}</strong><div class="sub">{{ c.description }}</div></td><td>{{ c.products_count }}</td>
+          <td>{% if user|can:"inventory.edit" %}<a class="btn btn-sm btn-light" href="{% url 'inventory:category_edit' c.pk %}">تعديل</a>{% endif %}</td></tr>
+        {% empty %}<tr><td colspan="3" class="empty">لا توجد فئات.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>إضافة فئة</h2></div>
+    <form method="post" class="panel-body">
+      {% csrf_token %}
+      {% include "partials/form_fields.html" %}
+      <button class="btn btn-primary">إضافة</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

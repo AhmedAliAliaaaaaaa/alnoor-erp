@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}تسليم {{ order.number }}{% endblock %}
+{% block page_title %}إنشاء مذكرة تسليم{% endblock %}
+{% block breadcrumb %}المبيعات / أوامر البيع / تسليم{% endblock %}
+{% block content %}
+<form method="post">
+  {% csrf_token %}
+  <div class="panel">
+    <div class="panel-head"><h2>بيانات التسليم — {{ order.number }} / {{ order.customer.name }}</h2></div>
+    <div class="panel-body">
+      <div class="form-grid">
+        {% include "partials/form_fields.html" %}
+      </div>
+      <p class="help">عند الحفظ تُخصم الكميات من المخزون وتُرحّل تكلفة البضاعة المسلّمة إلى المحاسبة في معاملة واحدة.</p>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>بنود الأمر</h2><span class="small muted">أدخل الكميات المسلّمة — لا يمكن تجاوز المتبقي</span></div>
+    <div class="panel-body tight table-wrap">
+      <table class="table">
+        <thead><tr><th>المنتج</th><th class="num">المطلوب</th><th class="num">المسلّم سابقاً</th><th class="num">المتبقي</th><th style="width:130px">كمية التسليم</th></tr></thead>
+        <tbody>
+        {% for line in lines %}
+          <tr>
+            <td><strong>{{ line.product.name }}</strong><div class="sub ltr">{{ line.product.sku }}</div></td>
+            <td class="num">{{ line.quantity|qty }}</td>
+            <td class="num">{{ line.delivered_qty|qty }}</td>
+            <td class="num">{{ line.remaining_delivery|qty }}</td>
+            <td><input type="number" name="qty_{{ line.pk }}" value="{{ line.remaining_delivery }}" min="0" max="{{ line.remaining_delivery }}" step="0.01"></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="form-actions" style="border:none">
+    <button class="btn btn-primary" type="submit">تأكيد التسليم وخصم المخزون</button>
+    <a class="btn btn-light" href="{% url 'sales:order_detail' order.pk %}">إلغاء</a>
+  </div>
+</form>
+{% endblock %}

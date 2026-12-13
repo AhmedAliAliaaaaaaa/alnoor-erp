@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}قيد يومية جديد{% endblock %}
+{% block page_title %}قيد يومية يدوي{% endblock %}
+{% block breadcrumb %}المحاسبة / القيود / جديد{% endblock %}
+{% block content %}
+<form method="post" id="entryForm">
+  {% csrf_token %}
+  <div class="panel">
+    <div class="panel-head"><h2>بيانات القيد</h2><span class="small muted">لا يُحفظ القيد غير المتوازن</span></div>
+    <div class="panel-body"><div class="form-grid">{% include "partials/form_fields.html" %}</div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>بنود القيد</h2><button type="button" class="btn btn-light btn-sm" onclick="addLine()">+ إضافة بند</button></div>
+    <div class="panel-body tight table-wrap">
+      <table class="table" id="linesTable">
+        <thead><tr><th style="min-width:240px">الحساب</th><th>البيان</th><th style="width:140px">مدين</th><th style="width:140px">دائن</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="panel-foot">
+      <div class="totals">
+        <div class="row"><span>إجمالي المدين</span><strong id="totalDebit">0.00</strong></div>
+        <div class="row"><span>إجمالي الدائن</span><strong id="totalCredit">0.00</strong></div>
+        <div class="row grand"><span>الفرق</span><strong id="difference">0.00</strong></div>
+      </div>
+      <div id="balanceHint" class="small" style="margin-top:6px"></div>
+    </div>
+  </div>
+  <div class="form-actions" style="border:none">
+    <button class="btn btn-primary btn-lg" type="submit">ترحيل القيد</button>
+    <a class="btn btn-light" href="{% url 'accounting:entry_list' %}">إلغاء</a>
+  </div>
+</form>
+<template id="lineTemplate">
+  <tr>
+    <td><select name="account_id"><option value="">— اختر حساباً —</option>{% for account in accounts %}<option value="{{ account.pk }}">{{ account.code }} — {{ account.name }}</option>{% endfor %}</select></td>
+    <td><input type="text" name="line_description" placeholder="بيان البند"></td>
+    <td><input type="number" name="debit" value="0" min="0" step="0.01" class="line-debit"></td>
+    <td><input type="number" name="credit" value="0" min="0" step="0.01" class="line-credit"></td>
+    <td><button type="button" class="btn btn-sm btn-outline" onclick="removeLine(this)">×</button></td>
+  </tr>
+</template>
+{% endblock %}
+{% block scripts %}
+<script>
+  const tbody = document.querySelector('#linesTable tbody');
+  const template = document.getElementById('lineTemplate');
+  function addLine(){ tbody.appendChild(template.content.cloneNode(true)); recalc(); }
+  function removeLine(btn){ const rows=tbody.querySelectorAll('tr'); if(rows.length<=1){btn.closest('tr').querySelectorAll('input').forEach(i=>i.value=i.type==='number'?'0':'');}else{btn.closest('tr').remove();} recalc(); }
+  function toNum(v){const n=parseFloat(v);return isNaN(n)?0:n;}
+  function recalc(){
+    let d=0,c=0;
+    tbody.querySelectorAll('tr').forEach(row=>{d+=toNum(row.querySelector('.line-debit').value);c+=toNum(row.querySelector('.line-credit').value);});
+    document.getElementById('totalDebit').textContent=d.toFixed(2);
+    document.getElementById('totalCredit').textContent=c.toFixed(2);
+    const diff=d-c;
+    document.getElementById('difference').textContent=diff.toFixed(2);
+    const hint=document.getElementById('balanceHint');
+    if(Math.abs(diff)<0.001){hint.textContent='القيد متوازن ✓';hint.className='small text-success';}
+    else{hint.textContent='القيد غير متوازن — لا يمكن ترحيله';hint.className='small text-danger';}
+  }
+  tbody.addEventListener('input',recalc);
+  addLine(); addLine();
+</script>
+{% endblock %}

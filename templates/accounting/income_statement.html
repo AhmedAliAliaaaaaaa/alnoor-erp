@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}قائمة الدخل{% endblock %}
+{% block page_title %}قائمة الدخل{% endblock %}
+{% block breadcrumb %}المحاسبة / قائمة الدخل{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <form method="get" class="toolbar" style="margin:0;flex:1">
+    <label class="check">من <input type="date" name="from" value="{{ date_from|date:'Y-m-d' }}"></label>
+    <label class="check">إلى <input type="date" name="to" value="{{ date_to|date:'Y-m-d' }}"></label>
+    <button class="btn btn-light">عرض</button>
+  </form>
+  <button class="btn btn-outline no-print" onclick="window.print()">طباعة</button>
+</div>
+<div class="grid grid-3" style="margin-bottom:16px">
+  <div class="stat green"><div class="label">إجمالي الإيرادات</div><div class="value">{{ data.total_revenue|money }}</div></div>
+  <div class="stat red"><div class="label">إجمالي المصروفات</div><div class="value">{{ data.total_expense|money }}</div></div>
+  <div class="stat {% if data.net_profit >= 0 %}cyan{% else %}red{% endif %}"><div class="label">صافي الربح</div><div class="value">{{ data.net_profit|money }}</div></div>
+</div>
+<div class="grid grid-2">
+  <div class="panel">
+    <div class="panel-head"><h2>الإيرادات</h2></div>
+    <div class="panel-body tight table-wrap">
+      <table class="table">
+        <thead><tr><th>الرمز</th><th>الحساب</th><th class="num">المبلغ</th></tr></thead>
+        <tbody>
+        {% for row in data.revenue %}
+          <tr><td class="ltr">{{ row.code }}</td><td>{{ row.name }}</td><td class="num">{{ row.amount|money }}</td></tr>
+        {% empty %}<tr><td colspan="3" class="empty">لا توجد إيرادات في الفترة.</td></tr>{% endfor %}
+        </tbody>
+        <tfoot><tr><td colspan="2">إجمالي الإيرادات</td><td class="num">{{ data.total_revenue|money }}</td></tr></tfoot>
+      </table>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>المصروفات</h2></div>
+    <div class="panel-body tight table-wrap">
+      <table class="table">
+        <thead><tr><th>الرمز</th><th>الحساب</th><th class="num">المبلغ</th></tr></thead>
+        <tbody>
+        {% for row in data.expenses %}
+          <tr><td class="ltr">{{ row.code }}</td><td>{{ row.name }}</td><td class="num">{{ row.amount|money }}</td></tr>
+        {% empty %}<tr><td colspan="3" class="empty">لا توجد مصروفات في الفترة.</td></tr>{% endfor %}
+        </tbody>
+        <tfoot><tr><td colspan="2">إجمالي المصروفات</td><td class="num">{{ data.total_expense|money }}</td></tr></tfoot>
+      </table>
+    </div>
+  </div>
+</div>
+<div class="panel">
+  <div class="panel-body"><div class="totals">
+    <div class="row"><span>إجمالي الإيرادات</span><strong>{{ data.total_revenue|money }}</strong></div>
+    <div class="row"><span>إجمالي المصروفات</span><strong>{{ data.total_expense|money }}</strong></div>
+    <div class="row grand"><span>صافي الربح / الخسارة</span><strong>{{ data.net_profit|money }} {{ company.currency }}</strong></div>
+  </div></div>
+</div>
+{% endblock %}

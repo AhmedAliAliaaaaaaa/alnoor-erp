@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}أرصدة المخزون{% endblock %}
+{% block page_title %}أرصدة المخزون{% endblock %}
+{% block breadcrumb %}المخزون / الأرصدة{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <form method="get" class="toolbar" style="margin:0;flex:1">
+    <input type="text" name="q" value="{{ q }}" placeholder="بحث بالمنتج..." class="search">
+    <select name="warehouse">
+      <option value="">كل المستودعات</option>
+      {% for w in warehouses %}<option value="{{ w.pk }}" {% if warehouse == w.pk|stringformat:"s" %}selected{% endif %}>{{ w.name }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-light">تصفية</button>
+  </form>
+  <a class="btn btn-outline" href="{% url 'inventory:valuation' %}">تقييم المخزون</a>
+  <a class="btn btn-outline" href="{% url 'inventory:movement_list' %}">الحركات</a>
+  {% if user|can:"inventory.create" %}<a class="btn btn-light" href="{% url 'inventory:transfer_create' %}">تحويل</a>{% endif %}
+  {% if user|can:"inventory.approve" %}<a class="btn btn-light" href="{% url 'inventory:adjustment_create' %}">تسوية</a>{% endif %}
+</div>
+<div class="panel">
+  <div class="panel-head"><h2>الرصيد لكل منتج في كل مستودع</h2><span class="badge badge-primary">القيمة: {{ total_value|money }} {{ company.currency }}</span></div>
+  <div class="panel-body tight table-wrap">
+    <table class="table">
+      <thead><tr><th>المنتج</th><th>الرمز</th><th>المستودع</th><th class="num">الكمية</th><th class="num">تكلفة الوحدة</th><th class="num">القيمة</th><th>آخر تحديث</th></tr></thead>
+      <tbody>
+      {% for level in page_obj %}
+        <tr>
+          <td><a href="{% url 'inventory:product_card' level.product.pk %}">{{ level.product.name }}</a></td>
+          <td class="ltr small">{{ level.product.sku }}</td>
+          <td>{{ level.warehouse.name }}</td>
+          <td class="num"><strong>{{ level.quantity|qty }}</strong></td>
+          <td class="num">{{ level.product.cost_price|money }}</td>
+          <td class="num">{{ level.value|money }}</td>
+          <td class="small">{{ level.updated_at|date:"Y-m-d H:i" }}</td>
+        </tr>
+      {% empty %}<tr><td colspan="7" class="empty">لا توجد أرصدة مخزون. سجّل استلاماً أو حمّل البيانات التجريبية.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

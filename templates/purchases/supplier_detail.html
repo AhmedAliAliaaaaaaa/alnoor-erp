@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load erp_tags %}
+{% block title %}{{ supplier.name }}{% endblock %}
+{% block page_title %}المورد {{ supplier.name }}{% endblock %}
+{% block breadcrumb %}المشتريات / الموردون / {{ supplier.name }}{% endblock %}
+{% block content %}
+<div class="detail-head">
+  <div><div class="detail-title">{{ supplier.name }}</div><div class="detail-meta">{{ supplier.contact_person|default:"" }} · {{ supplier.phone|default:"" }} · {{ supplier.email|default:"" }}</div></div>
+  <div class="btn-row">
+    {% if user|can:"purchases.edit" %}<a class="btn btn-light" href="{% url 'purchases:supplier_edit' supplier.pk %}">تعديل</a>{% endif %}
+    <a class="btn btn-outline" href="{% url 'purchases:supplier_list' %}">رجوع</a>
+  </div>
+</div>
+<div class="grid grid-4" style="margin-bottom:16px">
+  <div class="stat"><div class="label">المستحق للمورد</div><div class="value">{{ supplier.open_balance|money }}</div></div>
+  <div class="stat green"><div class="label">شروط الدفع</div><div class="value">{{ supplier.payment_terms_days }} يوم</div></div>
+  <div class="stat amber"><div class="label">أوامر الشراء</div><div class="value">{{ orders|length }}</div></div>
+  <div class="stat cyan"><div class="label">الفواتير</div><div class="value">{{ bills|length }}</div></div>
+</div>
+<div class="grid grid-2">
+  <div class="panel">
+    <div class="panel-head"><h2>منتجات المورد وأسعار التوريد</h2></div>
+    <div class="panel-body tight table-wrap">
+      <table class="table">
+        <thead><tr><th>المنتج</th><th class="num">سعر التوريد</th><th class="num">مدة التوريد</th></tr></thead>
+        <tbody>
+        {% for sp in products %}
+          <tr><td>{{ sp.product.name }}<div class="sub ltr">{{ sp.product.sku }}</div></td><td class="num">{{ sp.price|money }}</td><td class="num">{{ sp.lead_time_days }} يوم</td></tr>
+        {% empty %}<tr><td colspan="3" class="empty">لا توجد منتجات مرتبطة.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if user|can:"purchases.edit" %}
+    <form method="post" class="panel-body" style="border-top:1px solid var(--line)">
+      {% csrf_token %}
+      <div class="form-grid">{% include "partials/form_fields.html" %}</div>
+      <button class="btn btn-primary btn-sm">إضافة / تحديث سعر منتج</button>
+    </form>
+    {% endif %}
+  </div>
+  <div>
+    <div class="panel">
+      <div class="panel-head"><h2>آخر أوامر الشراء</h2></div>
+      <div class="panel-body tight table-wrap">
+        <table class="table">
+          <thead><tr><th>الأمر</th><th>التاريخ</th><th class="num">الإجمالي</th><th>الحالة</th></tr></thead>
+          <tbody>
+          {% for o in orders %}<tr><td><a class="ltr" href="{% url 'purchases:po_detail' o.pk %}">{{ o.number }}</a></td><td class="small">{{ o.date }}</td><td class="num">{{ o.total|money }}</td><td><span class="badge badge-{{ o.status|status_badge }}">{{ o.status|status_label }}</span></td></tr>
+          {% empty %}<tr><td colspan="4" class="empty">لا توجد أوامر.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>آخر الفواتير</h2></div>
+      <div class="panel-body tight table-wrap">
+        <table class="table">
+          <thead><tr><th>الفاتورة</th><th>التاريخ</th><th class="num">الإجمالي</th><th>الحالة</th></tr></thead>
+          <tbody>
+          {% for b in bills %}<tr><td><a class="ltr" href="{% url 'purchases:bill_detail' b.pk %}">{{ b.number }}</a></td><td class="small">{{ b.date }}</td><td class="num">{{ b.total|money }}</td><td><span class="badge badge-{{ b.status|status_badge }}">{{ b.status|status_label }}</span></td></tr>
+          {% empty %}<tr><td colspan="4" class="empty">لا توجد فواتير.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
